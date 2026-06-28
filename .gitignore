@@ -58,3 +58,7 @@ dist-ssr/
 *.njsproj
 *.sln
 *.sw?
+
+
+# --- Database ---
+*.sqlite3
