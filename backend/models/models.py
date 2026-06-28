@@ -1,0 +1,61 @@
+from flask_sqlalchemy import SQLAlchemy
+from datetime import datetime, timezone
+
+db = SQLAlchemy()
+
+class User(db.Model):
+    __tablename__ = 'user'
+    id = db.Column(db.Integer, primary_key=True)
+    username = db.Column(db.String(80), unique=True, nullable=False)
+    password_hash = db.Column(db.String(256), nullable=False)
+    role = db.Column(db.String(20), nullable=False) # 'admin', 'company', 'student'
+    is_active = db.Column(db.Boolean, default=True) 
+    
+    student_profile = db.relationship('StudentProfile', backref='user', uselist=False, cascade="all, delete-orphan")
+    company_profile = db.relationship('CompanyProfile', backref='user', uselist=False, cascade="all, delete-orphan")
+
+class StudentProfile(db.Model):
+    __tablename__ = 'student_profile'
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
+    
+    full_name = db.Column(db.String(100), nullable=False)
+    department = db.Column(db.String(100))
+    cgpa = db.Column(db.Float)
+    graduation_year = db.Column(db.Integer)
+    resume_file_path = db.Column(db.String(255), nullable=True)
+    
+    applications = db.relationship('Application', backref='student', cascade="all, delete-orphan")
+
+class CompanyProfile(db.Model):
+    __tablename__ = 'company_profile'
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
+    
+    company_name = db.Column(db.String(150), nullable=False)
+    hr_contact = db.Column(db.String(100))
+    website = db.Column(db.String(150))
+    is_approved = db.Column(db.Boolean, default=False) 
+
+    drives = db.relationship('PlacementDrive', backref='company', cascade="all, delete-orphan")
+
+class PlacementDrive(db.Model):
+    __tablename__ = 'placement_drive'
+    id = db.Column(db.Integer, primary_key=True)
+    company_id = db.Column(db.Integer, db.ForeignKey('company_profile.id'), nullable=False)
+    
+    job_title = db.Column(db.String(150), nullable=False)
+    job_description = db.Column(db.Text, nullable=False)
+    eligibility_criteria = db.Column(db.String(255)) 
+    application_deadline = db.Column(db.DateTime, nullable=False)
+    status = db.Column(db.String(20), default='Pending') 
+
+    applications = db.relationship('Application', backref='drive', cascade="all, delete-orphan")
+
+class Application(db.Model):
+    __tablename__ = 'application'
+    id = db.Column(db.Integer, primary_key=True)
+    student_id = db.Column(db.Integer, db.ForeignKey('student_profile.id'), nullable=False)
+    drive_id = db.Column(db.Integer, db.ForeignKey('placement_drive.id'), nullable=False)
+    status = db.Column(db.String(50), default='Applied') 
+    applied_on = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))

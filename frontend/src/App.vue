@@ -1,23 +1,31 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import axios from 'axios'
+import { useAuthStore } from './stores/auth'
+import api from './api'
+
 
 const apiMessage = ref('Attempting connection...')
 
 onMounted(async () => {
   try {
-    const response = await axios.get('http://localhost:5000/api/status')
+    const response = await api.get('/status')
     apiMessage.value = response.data.message
   } catch (error) {
-    console.error("Connection failed:", error)
-    apiMessage.value = "Failed to connect. Check CORS and server status."
+    console.error('Connection failed:', error)
+    apiMessage.value = 'Failed to connect. Check CORS and server status.'
   }
+})
+
+const authStore = useAuthStore()
+onMounted(async () => {
+  await authStore.checkAuth()
 })
 </script>
 
 <template>
-  <div class="container mt-5">
-    <h2>System Status</h2>
-    <p>{{ apiMessage }}</p>
+  <div>
+    <div>{{ apiMessage }}</div>
+    <router-view />
   </div>
 </template>
