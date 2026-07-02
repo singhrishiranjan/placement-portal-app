@@ -48,6 +48,7 @@ const handleRegister = async () => {
     fullName.value = ''
     companyName.value = ''
     
+    router.push('/login')
 
   } catch (error) {
     isError.value = true

@@ -7,6 +7,10 @@ import Register from '@/components/views/Register.vue'
 import AdminDashboard from '@/components/views/admin/AdminDashboard.vue'
 import CompanyDashboard from '@/components/views/company/CompanyDashboard.vue'
 import StudentDashboard from '@/components/views/student/StudentDashboard.vue'
+import StudentProfile from '@/components/views/admin/StudentProfile.vue'
+import CompanyProfile from '@/components/views/admin/CompanyProfile.vue'
+import DriveDetails from '@/components/views/admin/DriveDetails.vue'
+import ApplicationDetails from '@/components/views/admin/ApplicationDetails.vue'
 
 
 const routes = [
@@ -42,6 +46,30 @@ const routes = [
       name: 'student-dashboard',
       component: StudentDashboard,
       meta: { requiresAuth: true, role: 'student' }
+    },
+    {
+      path: '/admin/StudentProfile/:user_id',
+      name: 'student-profile',
+      component: StudentProfile,
+      meta: { requiresAuth: true, role: 'admin' }
+    },
+    {
+      path: '/admin/CompanyProfile/:user_id',
+      name: 'company-profile',
+      component: CompanyProfile,
+      meta: { requiresAuth: true, role: 'admin' }
+    },
+    {
+      path: '/admin/DriveProfile/:drive_id',
+      name: 'drive-profile',
+      component: DriveDetails,
+      meta: { requiresAuth: true, role: 'admin' }
+    },
+    {
+      path: '/admin/ApplicationProfile/:application_id',
+      name: 'application-profile',
+      component: ApplicationDetails,
+      meta: { requiresAuth: true, role: 'admin' }
     }
 ]
 const router = createRouter({

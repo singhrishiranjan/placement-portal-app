@@ -7,6 +7,3 @@ api_bp = Blueprint('api', __name__, url_prefix='/api')
 def get_status():
     return jsonify({"message": "Flask, Vue, and SQLite are successfully connected via Blueprints!"})
 
-# You can add more routes here later, e.g.,
-# @api_bp.route('/auth/login', methods=['POST'])
-# ...

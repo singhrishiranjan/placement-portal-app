@@ -24,6 +24,10 @@ class StudentProfile(db.Model):
     cgpa = db.Column(db.Float)
     graduation_year = db.Column(db.Integer)
     resume_file_path = db.Column(db.String(255), nullable=True)
+
+    # States: 'pending', 'verified', 'revision_requested', 'blacklisted'
+    status = db.Column(db.String(20), default='pending')
+    admin_remarks = db.Column(db.Text, nullable=True)
     
     applications = db.relationship('Application', backref='student', cascade="all, delete-orphan")
 
@@ -35,7 +39,10 @@ class CompanyProfile(db.Model):
     company_name = db.Column(db.String(150), nullable=False)
     hr_contact = db.Column(db.String(100))
     website = db.Column(db.String(150))
-    is_approved = db.Column(db.Boolean, default=False) 
+    
+    # States: 'pending', 'approved', 'revision_requested', 'blacklisted'
+    status = db.Column(db.String(20), default='pending')
+    admin_remarks = db.Column(db.Text, nullable=True)
 
     drives = db.relationship('PlacementDrive', backref='company', cascade="all, delete-orphan")
 
@@ -48,7 +55,7 @@ class PlacementDrive(db.Model):
     job_description = db.Column(db.Text, nullable=False)
     eligibility_criteria = db.Column(db.String(255)) 
     application_deadline = db.Column(db.DateTime, nullable=False)
-    status = db.Column(db.String(20), default='Pending') 
+    status = db.Column(db.String(20), default='pending') #pending, revision_requested, ongoing, completed, cancelled
 
     applications = db.relationship('Application', backref='drive', cascade="all, delete-orphan")
 
@@ -57,5 +64,5 @@ class Application(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     student_id = db.Column(db.Integer, db.ForeignKey('student_profile.id'), nullable=False)
     drive_id = db.Column(db.Integer, db.ForeignKey('placement_drive.id'), nullable=False)
-    status = db.Column(db.String(50), default='Applied') 
+    status = db.Column(db.String(50), default='Applied') #
     applied_on = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))

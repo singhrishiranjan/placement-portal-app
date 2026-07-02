@@ -1,9 +1,24 @@
+from functools import wraps
 from flask import Blueprint, jsonify, request
 from werkzeug.security import generate_password_hash, check_password_hash
 from flask_jwt_extended import create_access_token, set_access_cookies, unset_jwt_cookies, jwt_required, get_jwt_identity, get_jwt
 from models.models import db, User, StudentProfile, CompanyProfile
 
 auth_bp = Blueprint('auth', __name__, url_prefix='/api/auth')
+
+
+def roles_required(*roles):
+    def decorator(fn):
+        @wraps(fn)
+        @jwt_required()
+        def wrapper(*args, **kwargs):
+            claims = get_jwt()
+            if claims.get("role") not in roles:
+                return jsonify({"message": "Forbidden. Insufficient permissions."}), 403
+            return fn(*args, **kwargs)
+        return wrapper
+    return decorator
+
 
 
 @auth_bp.route('/student/register', methods=['POST'])
@@ -112,3 +127,4 @@ def get_current_user():
         "user_id": current_user_id,
         "role": claims.get("role")
     }), 200
+
