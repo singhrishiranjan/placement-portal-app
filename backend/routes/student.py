@@ -1,9 +1,209 @@
-from flask import Blueprint, jsonify
+from flask import Blueprint, jsonify, request
+from routes.auth import roles_required
+from models.models import db, PlacementDrive, Application, StudentProfile, CompanyProfile
+from flask_jwt_extended import jwt_required, get_jwt_identity
 
 # Prefix all routes here with /api/student
 student_bp = Blueprint('student', __name__, url_prefix='/api/student')
 
+# to show recent drives to student
 @student_bp.route('/drives', methods=['GET'])
-def approved_drives():
-    # Placeholder for fetching all approved placement drives for the student feed
-    return jsonify({"message": "Student drives endpoint ready to be implemented."})
+@roles_required('student')
+def get_drives():
+    try:
+        student_user_id = get_jwt_identity()
+        student = StudentProfile.query.filter_by(user_id=student_user_id).first()
+        if not student:
+            return jsonify({'error': 'Student profile not found'}), 404
+        # use descending order to show recent drives first
+        query = PlacementDrive.query.order_by(PlacementDrive.id.desc()).limit(5).all()
+        return jsonify([{
+            'drive_id': drive.id,
+            'company_id': drive.company_id,
+            'company_name': drive.company.company_name,
+            'job_title': drive.job_title,
+            'job_description': drive.job_description,
+            'eligibility_criteria': drive.eligibility_criteria,
+            'application_deadline': drive.application_deadline.isoformat(),
+            'status': drive.status
+        } for drive in query]), 200
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500  
+
+
+@student_bp.route('/organisations', methods=['GET'])
+@roles_required('student')
+def get_organisations():
+    try:
+        student_user_id = get_jwt_identity()
+        student = StudentProfile.query.filter_by(user_id=student_user_id).first()
+        if not student:
+            return jsonify({'error': 'Student profile not found'}), 404
+
+        count = request.args.get('count', default=5, type=int)
+        organisations = CompanyProfile.query.filter_by(status='approved').order_by(CompanyProfile.id.desc()).limit(count).all()
+
+        return jsonify([
+            {
+                'company_id': organisation.id,
+                'user_id': organisation.user_id,
+                'company_name': organisation.company_name,
+                'hr_contact': organisation.hr_contact,
+                'website': organisation.website,
+                'status': organisation.status,
+                'ongoing_drives_count': PlacementDrive.query.filter_by(company_id=organisation.id, status='ongoing').count(),
+            }
+            for organisation in organisations
+        ]), 200
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+
+@student_bp.route('/organisations/<int:company_id>', methods=['GET'])
+@roles_required('student')
+def get_organisation_details(company_id):
+    try:
+        student_user_id = get_jwt_identity()
+        student = StudentProfile.query.filter_by(user_id=student_user_id).first()
+        if not student:
+            return jsonify({'error': 'Student profile not found'}), 404
+
+        organisation = CompanyProfile.query.filter_by(id=company_id, status='approved').first()
+        if not organisation:
+            return jsonify({'error': 'Organisation not found'}), 404
+
+        ongoing_drives = PlacementDrive.query.filter_by(company_id=organisation.id, status='ongoing').order_by(PlacementDrive.id.desc()).all()
+
+        return jsonify({
+            'company_id': organisation.id,
+            'user_id': organisation.user_id,
+            'company_name': organisation.company_name,
+            'hr_contact': organisation.hr_contact,
+            'website': organisation.website,
+            'status': organisation.status,
+            'ongoing_drives': [{
+                'drive_id': drive.id,
+                'job_title': drive.job_title,
+                'job_description': drive.job_description,
+                'eligibility_criteria': drive.eligibility_criteria,
+                'application_deadline': drive.application_deadline.isoformat(),
+                'status': drive.status,
+            } for drive in ongoing_drives]
+        }), 200
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+
+@student_bp.route('/applications', methods=['GET'])
+@roles_required('student')
+def get_applications():
+    try:
+        student_user_id = get_jwt_identity()
+        student = StudentProfile.query.filter_by(user_id=student_user_id).first()
+        if not student:
+            return jsonify({'error': 'Student profile not found'}), 404
+
+        applications = Application.query.filter_by(student_id=student.id).order_by(Application.applied_on.desc()).all()
+
+        return jsonify([
+            {
+                'application_id': application.id,
+                'drive_id': application.drive_id,
+                'drive_title': application.drive.job_title,
+                'company_name': application.drive.company.company_name,
+                'drive_status': application.drive.status,
+                'application_status': application.status,
+                'applied_on': application.applied_on.isoformat() if application.applied_on else None,
+            }
+            for application in applications
+        ]), 200
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+
+@student_bp.route('/drives/<int:drive_id>', methods=['GET'])
+@roles_required('student')
+def get_drive_details(drive_id):
+    try:
+        student_user_id = get_jwt_identity()
+        student = StudentProfile.query.filter_by(user_id=student_user_id).first()
+        if not student:
+            return jsonify({'error': 'Student profile not found'}), 404
+
+        drive = PlacementDrive.query.get(drive_id)
+        if not drive:
+            return jsonify({'error': 'Placement drive not found'}), 404
+
+        existing_application = Application.query.filter_by(student_id=student.id, drive_id=drive_id).first()
+
+        return jsonify({
+            'drive_id': drive.id,
+            'company_id': drive.company_id,
+            'company_name': drive.company.company_name,
+            'job_title': drive.job_title,
+            'job_description': drive.job_description,
+            'eligibility_criteria': drive.eligibility_criteria,
+            'application_deadline': drive.application_deadline.isoformat(),
+            'status': drive.status,
+            'application_status': existing_application.status if existing_application else None,
+            'has_applied': existing_application is not None,
+        }), 200
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+
+@student_bp.route('/details', methods=['GET'])
+@roles_required('student')
+def get_student_details():
+    try:
+        student_user_id = get_jwt_identity()
+        student = StudentProfile.query.filter_by(user_id=student_user_id).first()
+        if not student:
+            return jsonify({'error': 'Student profile not found'}), 404
+
+        return jsonify({
+            'student_id': student.id,
+            'user_id': student.user_id,
+            'username': student.user.username,
+            'full_name': student.full_name,
+            'department': student.department,
+            'cgpa': student.cgpa,
+            'graduation_year': student.graduation_year,
+            'resume_file_path': student.resume_file_path,
+            'status': student.status,
+            'admin_remarks': student.admin_remarks,
+        }), 200
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+    
+@student_bp.route('/drives/<int:drive_id>/apply', methods=['POST'])
+@roles_required('student')
+def apply_to_drive(drive_id):
+    try:
+        student_user_id = get_jwt_identity()
+        student = StudentProfile.query.filter_by(user_id=student_user_id).first()
+        if not student:
+            return jsonify({'error': 'Student profile not found'}), 404
+        
+        drive = PlacementDrive.query.get(drive_id)
+        if not drive:
+            return jsonify({'error': 'Placement drive not found'}), 404
+        if drive.status != 'ongoing':
+            return jsonify({'error': 'Cannot apply to a drive that is not ongoing'}), 400
+        
+        if student.status != 'verified':
+            return jsonify({'error': 'Your profile is not verified. Cannot apply to drives.'}), 403
+        
+        existing_application = Application.query.filter_by(student_id=student.id, drive_id=drive_id).first()
+        if existing_application:
+            return jsonify({'error': 'You have already applied to this drive'}), 400
+
+        new_application = Application()
+        new_application.student_id = student.id
+        new_application.drive_id = drive_id
+        db.session.add(new_application)
+        db.session.commit()
+        
+        return jsonify({'message': 'Application submitted successfully'}), 201
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500

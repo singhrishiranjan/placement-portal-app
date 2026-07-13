@@ -7,11 +7,16 @@ import Register from '@/components/views/Register.vue'
 import AdminDashboard from '@/components/views/admin/AdminDashboard.vue'
 import CompanyDashboard from '@/components/views/company/CompanyDashboard.vue'
 import StudentDashboard from '@/components/views/student/StudentDashboard.vue'
+import OrganisationDetails from '@/components/views/student/OrganisationDetails.vue'
+import StudentDriveDetails from '@/components/views/student/DriveDetails.vue'
 import StudentProfile from '@/components/views/admin/StudentProfile.vue'
 import CompanyProfile from '@/components/views/admin/CompanyProfile.vue'
-import DriveDetails from '@/components/views/admin/DriveDetails.vue'
-import ApplicationDetails from '@/components/views/admin/ApplicationDetails.vue'
-
+import DriveDetailsAdmin from '@/components/views/admin/DriveDetails.vue'
+import ApplicationDetailsAdmin from '@/components/views/admin/ApplicationDetails.vue'
+import UserProfile from '@/components/views/UserProfile.vue'
+import DriveForm from '@/components/views/company/DriveForm.vue'
+import DriveProfileCompany from '@/components/views/company/DriveDetails.vue'
+import ApplicationDetailsCompany from '@/components/views/company/ApplicationDetails.vue'
 
 const routes = [
     {
@@ -48,6 +53,18 @@ const routes = [
       meta: { requiresAuth: true, role: 'student' }
     },
     {
+      path: '/student/organisation/:company_id',
+      name: 'student-organisation-details',
+      component: OrganisationDetails,
+      meta: { requiresAuth: true, role: 'student' }
+    },
+    {
+      path: '/student/drive/:drive_id',
+      name: 'student-drive-details',
+      component: StudentDriveDetails,
+      meta: { requiresAuth: true, role: 'student' }
+    },
+    {
       path: '/admin/StudentProfile/:user_id',
       name: 'student-profile',
       component: StudentProfile,
@@ -62,14 +79,38 @@ const routes = [
     {
       path: '/admin/DriveProfile/:drive_id',
       name: 'drive-profile',
-      component: DriveDetails,
+      component: DriveDetailsAdmin,
       meta: { requiresAuth: true, role: 'admin' }
     },
     {
       path: '/admin/ApplicationProfile/:application_id',
       name: 'application-profile',
-      component: ApplicationDetails,
+      component: ApplicationDetailsAdmin,
       meta: { requiresAuth: true, role: 'admin' }
+    },
+    {
+      path: '/Profile',
+      name: 'user-profile',
+      component: UserProfile,
+      meta: { requiresAuth: true }
+    },
+    {
+      path: '/company/createDrive',
+      name: 'drive-form',
+      component: DriveForm,
+      meta: { requiresAuth: true, role: 'company' }
+    },
+    {
+      path: '/company/drive/:drive_id',
+      name: 'drive-profile-company',
+      component: DriveProfileCompany,
+      meta: { requiresAuth: true, role: 'company' }
+    },
+    {
+      path: '/company/drive/:drive_id/application',
+      name: 'application-profile-company',
+      component: ApplicationDetailsCompany,
+      meta: { requiresAuth: true, role: 'company' }
     }
 ]
 const router = createRouter({
@@ -90,7 +131,7 @@ router.beforeEach(async (to, from, next) => {
   const userRole = authStore.user ? authStore.user.role : null
   if (to.meta.requiresAuth && !isAuthenticated) {
     next('/login')
-  } else if (to.meta.requiresAuth && to.meta.role !== userRole) {
+  } else if (to.meta.requiresAuth && to.meta.role && to.meta.role !== userRole) {
     next('/login') 
   } else {
     next()

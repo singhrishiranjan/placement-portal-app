@@ -2,9 +2,24 @@
 
 import { useRouter } from 'vue-router';
 import { useAuthStore } from '@/stores/auth';
+import { onMounted, ref } from 'vue';
+import api from '@/api';
 
-const router = useRouter()
-const authStore = useAuthStore()
+const router = useRouter();
+const authStore = useAuthStore();
+const organisations = ref([]);
+const appliedDrives = ref([]);
+const recentDrives = ref([]);
+const isLoading = ref(false);
+
+const formatDate = (value) => {
+    if (!value) {
+        return 'N/A';
+    }
+
+    return new Date(value).toLocaleString();
+};
+
 const logout = async () => {
     try {
         authStore.logout();
@@ -14,16 +29,98 @@ const logout = async () => {
     }
 };
 
-</script>
+const fetchOrganisations = async () => {
+    try {
+        const response = await api.get('/student/organisations?count=5');
+        organisations.value = response.data;
+    } catch (error) {
+        console.error('Error fetching organisations:', error);
+    }
+};
 
+const fetchAppliedDrives = async () => {
+    try {
+        const response = await api.get('/student/applications');
+        appliedDrives.value = response.data;
+    } catch (error) {
+        console.error('Error fetching applied drives:', error);
+    }
+};
+
+const fetchRecentDrives = async () => {
+    try {
+        const response = await api.get('/student/drives');
+        recentDrives.value = response.data;
+    } catch (error) {
+        console.error('Error fetching recent drives:', error);
+    }
+};
+
+const viewOrganisation = (companyId) => {
+    router.push(`/student/organisation/${companyId}`);
+};
+
+const viewDrive = (driveId) => {
+    router.push(`/student/drive/${driveId}`);
+};
+
+const fetchDashboard = async () => {
+    isLoading.value = true;
+    try {
+        await Promise.all([fetchOrganisations(), fetchAppliedDrives(), fetchRecentDrives()]);
+    } finally {
+        isLoading.value = false;
+    }
+};
+
+onMounted(() => {
+    fetchDashboard();
+});
+
+</script>
 
 <template>
     <div>
-        <h1>
-            Student Dashboard
-        </h1>
-    </div>
-    <div>
+        <h1>Student Dashboard</h1>
         <button @click="logout">Logout</button>
+        <router-link to="/Profile"><button>Profile</button></router-link>
+
+        <h2>Recent Organisations</h2>
+        <p>Browse the latest approved organisations and their open drives.</p>
+
+        <p v-if="isLoading">Loading organisations and applications...</p>
+        <p v-else-if="organisations.length === 0">No organisations available right now.</p>
+        <ul v-else>
+            <li v-for="organisation in organisations" :key="organisation.company_id">
+                <span>{{ organisation.company_name }} - Ongoing drives: {{ organisation.ongoing_drives_count }}</span>
+                <button @click="viewOrganisation(organisation.company_id)">View</button>
+            </li>
+        </ul>
+
+        <h2>Applied Drives</h2>
+        <p>See the current status of every drive you have applied to.</p>
+
+        <p v-if="!isLoading && appliedDrives.length === 0">You have not applied to any drives yet.</p>
+        <ul v-else>
+            <li v-for="application in appliedDrives" :key="application.application_id">
+                <div>
+                    <span>{{ application.company_name }}</span> -
+                    <span>{{ application.drive_title }}</span> -
+                    <span>Applied: {{ formatDate(application.applied_on) }}</span>
+                    <button @click="viewDrive(application.drive_id)">View</button>
+                </div>
+            </li>
+        </ul>
+
+        <h2>Recent Drives</h2>
+        <p>Browse the 5 most recent placement drives.</p>
+
+        <p v-if="!isLoading && recentDrives.length === 0">No recent drives available right now.</p>
+        <ul v-else>
+            <li v-for="drive in recentDrives" :key="drive.drive_id">
+                {{ drive.company_name }} - {{ drive.job_title }} - Status: {{ drive.status }} - Deadline: {{ formatDate(drive.application_deadline) }}
+                <button @click="viewDrive(drive.drive_id)">View Details</button>
+            </li>
+        </ul>
     </div>
 </template>
