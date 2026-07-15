@@ -1,5 +1,6 @@
 import os
 import datetime
+import re
 from flask import Flask, jsonify
 from flask_cors import CORS
 from models.models import db, User
@@ -12,15 +13,19 @@ from routes.auth import auth_bp
 from routes.admin import admin_bp
 from routes.student import student_bp
 from routes.company import company_bp
+from routes.file_upload import file_bp
 
 def create_app():
     app = Flask(__name__)
+    local_origin_pattern = re.compile(r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$")
     
     CORS(
         app,
         resources={
             r"/api/*": {
-                "origins": ["http://localhost:5173", "http://127.0.0.1:5173"],
+                "origins": [local_origin_pattern],
+                "allow_headers": ["Content-Type", "X-CSRF-TOKEN"],
+                "methods": ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
             }
         },
         supports_credentials=True,
@@ -37,6 +42,7 @@ def create_app():
     app.config['JWT_COOKIE_SAMESITE'] = 'Lax'
     app.config['JWT_COOKIE_CSRF_PROTECT'] = True
     app.config['JWT_ACCESS_TOKEN_EXPIRES'] = datetime.timedelta(hours=1)
+    app.config['MAX_CONTENT_LENGTH'] = 2 * 1024 * 1024
     jwt = JWTManager(app)
 
     with app.app_context():
@@ -65,6 +71,7 @@ def create_app():
     app.register_blueprint(admin_bp)
     app.register_blueprint(student_bp)
     app.register_blueprint(company_bp)
+    app.register_blueprint(file_bp)
     
     return app
 

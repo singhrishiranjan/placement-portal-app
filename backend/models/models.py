@@ -24,6 +24,7 @@ class StudentProfile(db.Model):
     cgpa = db.Column(db.Float)
     graduation_year = db.Column(db.Integer)
     resume_file_path = db.Column(db.String(255), nullable=True)
+    resume_text_content = db.Column(db.Text, nullable=True)  # Store normalized text content of the resume
 
     # States: 'pending', 'verified', 'revision_requested', 'blacklisted'
     status = db.Column(db.String(20), default='pending')
