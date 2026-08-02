@@ -1,5 +1,4 @@
 <script setup>
-
 import { onMounted, ref } from 'vue';
 import api from '@/api';
 import { useRoute } from 'vue-router';
@@ -8,6 +7,29 @@ const route = useRoute();
 const application_id = route.query.application_id;
 const drive_id = route.params.drive_id;
 const application = ref(null);
+
+const applicationFields = [
+    { key: 'application_id', label: 'Application ID' },
+    { key: 'drive_id', label: 'Drive ID' },
+    { key: 'student_user_id', label: 'Student User ID' },
+    { key: 'student_enrollment_no', label: 'Enrollment Number' },
+    { key: 'student_full_name', label: 'Student Name' },
+    { key: 'student_email', label: 'Student Email' },
+    { key: 'student_department', label: 'Department' },
+    { key: 'student_cgpa', label: 'CGPA' },
+    { key: 'student_graduation_year', label: 'Graduation Year' },
+    { key: 'status', label: 'Status' },
+    { key: 'selected_at', label: 'Selected At' },
+    { key: 'resume_file_path', label: 'Resume File Path' },
+];
+
+const displayValue = (value) => {
+    if (value === null || value === undefined || value === '') {
+        return 'Not set';
+    }
+    return value;
+};
+
 const fetchApplicationDetails = async (application_id) => {
     try {
         const response = await api.get(`/company/drives/${drive_id}/applications?application_id=${application_id}`);
@@ -37,25 +59,21 @@ const resetStatus = async () => {
 onMounted(() => {
     fetchApplicationDetails(application_id);
 });
-
 </script>
 
 <template>
     <div>
         <h3>Application Details</h3>
         <div v-if="application">
-            <p><strong>Application ID: </strong> {{ application.application_id }}</p>
-            <p><strong>Drive ID: </strong> {{ application.drive_id }}</p>
-            <p><strong>Student User ID: </strong> {{ application.student_user_id }}</p>
-            <p><strong>Enrollment Number: </strong> {{ application.student_enrollment_no }}</p>
-            <p><strong>Student Name: </strong> {{ application.student_full_name }}</p>
-            <p><strong>Status: </strong> {{ application.status }}</p>
-            <p><strong>Selected At: </strong> {{ application.selected_at || 'N/A' }}</p>
-            <p><strong>Resume File Path: </strong> {{ application.resume_file_path }}</p>
+            <div v-for="field in applicationFields" :key="field.key">
+                <p>
+                    <strong>{{ field.label }}:</strong> {{ displayValue(application[field.key]) }}
+                </p>
+            </div>
         </div>
     </div>
-    <!-- dropdown to change application status  -->
-     <div v-if="application">
+
+    <div v-if="application">
         <label for="status">Application Status:</label>
         <select id="status" v-model="application.status" @change="updateStatus(application.application_id, application.status)">
             <option value="shortlisted">Shortlisted</option>
@@ -68,7 +86,7 @@ onMounted(() => {
             @click="resetStatus"
             :disabled="application.status === 'applied'"
         >
-            Reset 
+            Reset
         </button>
-     </div>
+    </div>
 </template>

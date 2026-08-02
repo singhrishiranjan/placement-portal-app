@@ -1,6 +1,6 @@
 from flask import Blueprint, jsonify, request
 from routes.auth import roles_required
-from models.models import db, PlacementDrive, Application, StudentProfile, CompanyProfile
+from models.models import db, PlacementDrive, Application, StudentProfile, CompanyProfile, User
 from flask_jwt_extended import jwt_required, get_jwt_identity
 
 # Prefix all routes here with /api/student
@@ -21,6 +21,7 @@ def get_drives():
             'drive_id': drive.id,
             'company_id': drive.company_id,
             'company_name': drive.company.company_name,
+            'email': drive.company.user.email,
             'job_title': drive.job_title,
             'job_description': drive.job_description,
             'eligibility_criteria': drive.eligibility_criteria,
@@ -28,7 +29,7 @@ def get_drives():
             'status': drive.status
         } for drive in query]), 200
     except Exception as e:
-        return jsonify({'error': str(e)}), 500  
+        return jsonify({'message': f'Failed to fetch drives: {str(e)}'}), 500  
 
 
 @student_bp.route('/organisations', methods=['GET'])
@@ -38,7 +39,7 @@ def get_organisations():
         student_user_id = get_jwt_identity()
         student = StudentProfile.query.filter_by(user_id=student_user_id).first()
         if not student:
-            return jsonify({'error': 'Student profile not found'}), 404
+            return jsonify({'message': 'Student profile not found'}), 404
 
         count = request.args.get('count', default=5, type=int)
         organisations = CompanyProfile.query.filter_by(status='approved').order_by(CompanyProfile.id.desc()).limit(count).all()
@@ -48,6 +49,7 @@ def get_organisations():
                 'company_id': organisation.id,
                 'user_id': organisation.user_id,
                 'company_name': organisation.company_name,
+                'email': organisation.user.email,
                 'hr_contact': organisation.hr_contact,
                 'website': organisation.website,
                 'status': organisation.status,
@@ -66,11 +68,11 @@ def get_organisation_details(company_id):
         student_user_id = get_jwt_identity()
         student = StudentProfile.query.filter_by(user_id=student_user_id).first()
         if not student:
-            return jsonify({'error': 'Student profile not found'}), 404
+            return jsonify({'message': 'Student profile not found'}), 404
 
         organisation = CompanyProfile.query.filter_by(id=company_id, status='approved').first()
         if not organisation:
-            return jsonify({'error': 'Organisation not found'}), 404
+            return jsonify({'message': 'Organisation not found'}), 404
 
         ongoing_drives = PlacementDrive.query.filter_by(company_id=organisation.id, status='ongoing').order_by(PlacementDrive.id.desc()).all()
 
@@ -78,6 +80,7 @@ def get_organisation_details(company_id):
             'company_id': organisation.id,
             'user_id': organisation.user_id,
             'company_name': organisation.company_name,
+            'email': organisation.user.email,
             'hr_contact': organisation.hr_contact,
             'website': organisation.website,
             'status': organisation.status,
@@ -101,7 +104,7 @@ def get_applications():
         student_user_id = get_jwt_identity()
         student = StudentProfile.query.filter_by(user_id=student_user_id).first()
         if not student:
-            return jsonify({'error': 'Student profile not found'}), 404
+            return jsonify({'message': 'Student profile not found'}), 404
 
         applications = Application.query.filter_by(student_id=student.id).order_by(Application.applied_on.desc()).all()
 
@@ -119,7 +122,7 @@ def get_applications():
             for application in applications
         ]), 200
     except Exception as e:
-        return jsonify({'error': str(e)}), 500
+        return jsonify({'message': f'Failed to fetch applications: {str(e)}'}), 500
 
 
 @student_bp.route('/drives/<int:drive_id>', methods=['GET'])
@@ -129,11 +132,11 @@ def get_drive_details(drive_id):
         student_user_id = get_jwt_identity()
         student = StudentProfile.query.filter_by(user_id=student_user_id).first()
         if not student:
-            return jsonify({'error': 'Student profile not found'}), 404
+            return jsonify({'message': 'Student profile not found'}), 404
 
         drive = PlacementDrive.query.get(drive_id)
         if not drive:
-            return jsonify({'error': 'Placement drive not found'}), 404
+            return jsonify({'message': 'Placement drive not found'}), 404
 
         existing_application = Application.query.filter_by(student_id=student.id, drive_id=drive_id).first()
 
@@ -151,7 +154,7 @@ def get_drive_details(drive_id):
             'has_applied': existing_application is not None,
         }), 200
     except Exception as e:
-        return jsonify({'error': str(e)}), 500
+        return jsonify({'message': f'Failed to fetch drive details: {str(e)}'}), 500
 
 
 @student_bp.route('/details', methods=['GET'])
@@ -161,7 +164,7 @@ def get_student_details():
         student_user_id = get_jwt_identity()
         student = StudentProfile.query.filter_by(user_id=student_user_id).first()
         if not student:
-            return jsonify({'error': 'Student profile not found'}), 404
+            return jsonify({'message': 'Student profile not found'}), 404
 
         return jsonify({
             'student_id': student.id,
@@ -169,6 +172,7 @@ def get_student_details():
             'enrollment_no': student.enrollment_no,
             'username': student.user.username,
             'full_name': student.full_name,
+            'email': student.user.email,
             'department': student.department,
             'cgpa': student.cgpa,
             'graduation_year': student.graduation_year,
@@ -177,7 +181,66 @@ def get_student_details():
             'admin_remarks': student.admin_remarks,
         }), 200
     except Exception as e:
-        return jsonify({'error': str(e)}), 500
+        return jsonify({'message': f'Failed to fetch student details: {str(e)}'}), 500
+
+
+@student_bp.route('/details', methods=['PUT'])
+@roles_required('student')
+def update_student_details():
+    try:
+        student_user_id = get_jwt_identity()
+        student = StudentProfile.query.filter_by(user_id=student_user_id).first()
+        if not student:
+            return jsonify({'message': 'Student profile not found'}), 404
+
+        data = request.get_json() or {}
+
+        if 'enrollment_no' in data:
+            enrollment_no = str(data.get('enrollment_no', '')).strip()
+            if not enrollment_no:
+                return jsonify({'message': 'Enrollment number is required'}), 400
+            student.enrollment_no = enrollment_no
+
+        if 'full_name' in data:
+            full_name = str(data.get('full_name', '')).strip()
+            if not full_name:
+                return jsonify({'message': 'Full name is required'}), 400
+            student.full_name = full_name
+
+        if 'email' in data:
+            email = str(data.get('email', '')).strip()
+            student.user.email = email or None
+
+        if 'department' in data:
+            student.department = str(data.get('department', '')).strip() or None
+
+        if 'cgpa' in data:
+            cgpa_value = data.get('cgpa')
+            if cgpa_value in (None, ''):
+                student.cgpa = None
+            else:
+                try:
+                    student.cgpa = float(cgpa_value)
+                except (TypeError, ValueError):
+                    return jsonify({'message': 'CGPA must be a number'}), 400
+
+        if 'graduation_year' in data:
+            graduation_year = data.get('graduation_year')
+            if graduation_year in (None, ''):
+                student.graduation_year = None
+            else:
+                try:
+                    student.graduation_year = int(graduation_year)
+                except (TypeError, ValueError):
+                    return jsonify({'message': 'Graduation year must be a valid year'}), 400
+
+        student.status = 'pending'
+        db.session.commit()
+
+        return jsonify({'message': 'Profile update submitted for review'}), 200
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'message': f'Failed to update student details: {str(e)}'}), 500
     
 @student_bp.route('/drives/<int:drive_id>/apply', methods=['POST'])
 @roles_required('student')
@@ -186,20 +249,20 @@ def apply_to_drive(drive_id):
         student_user_id = get_jwt_identity()
         student = StudentProfile.query.filter_by(user_id=student_user_id).first()
         if not student:
-            return jsonify({'error': 'Student profile not found'}), 404
+            return jsonify({'message': 'Student profile not found'}), 404
         
         drive = PlacementDrive.query.get(drive_id)
         if not drive:
-            return jsonify({'error': 'Placement drive not found'}), 404
+            return jsonify({'message': 'Placement drive not found'}), 404
         if drive.status != 'ongoing':
-            return jsonify({'error': 'Cannot apply to a drive that is not ongoing'}), 400
+            return jsonify({'message': 'Cannot apply to a drive that is not ongoing'}), 400
         
         if student.status != 'verified':
-            return jsonify({'error': 'Your profile is not verified. Cannot apply to drives.'}), 403
+            return jsonify({'message': 'Your profile is not verified. Cannot apply to drives.'}), 403
         
         existing_application = Application.query.filter_by(student_id=student.id, drive_id=drive_id).first()
         if existing_application:
-            return jsonify({'error': 'You have already applied to this drive'}), 400
+            return jsonify({'message': 'You have already applied to this drive'}), 400
 
         new_application = Application()
         new_application.student_id = student.id

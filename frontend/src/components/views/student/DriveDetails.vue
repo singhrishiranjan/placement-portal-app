@@ -10,6 +10,23 @@ const driveId = route.params.drive_id;
 const drive = ref(null);
 const isSubmitting = ref(false);
 
+const driveFields = [
+    { key: 'company_name', label: 'Company' },
+    { key: 'job_title', label: 'Job Title' },
+    { key: 'job_description', label: 'Description' },
+    { key: 'eligibility_criteria', label: 'Eligibility Criteria' },
+    { key: 'application_deadline', label: 'Application Deadline' },
+    { key: 'status', label: 'Status' },
+    { key: 'application_status', label: 'Your Application Status' },
+];
+
+const displayValue = (value) => {
+    if (value === null || value === undefined || value === '') {
+        return 'Not set';
+    }
+    return value;
+};
+
 const loadDrive = async () => {
     try {
         const response = await api.get(`/student/drives/${driveId}`);
@@ -48,13 +65,13 @@ onMounted(() => {
 
         <div v-if="drive">
             <h1>Drive Details</h1>
-            <p><strong>Company:</strong> {{ drive.company_name }}</p>
-            <p><strong>Job Title:</strong> {{ drive.job_title }}</p>
-            <p><strong>Description:</strong> {{ drive.job_description }}</p>
-            <p><strong>Eligibility Criteria:</strong> {{ drive.eligibility_criteria || 'N/A' }}</p>
-            <p><strong>Application Deadline:</strong> {{ new Date(drive.application_deadline).toLocaleString() }}</p>
-            <p><strong>Status:</strong> {{ drive.status }}</p>
-            <p><strong>Your Application Status:</strong> {{ drive.application_status || 'Not applied' }}</p>
+
+            <div v-for="field in driveFields" :key="field.key">
+                <p>
+                    <strong>{{ field.label }}:</strong> {{ displayValue(drive[field.key]) }}
+                </p>
+            </div>
+
             <p v-if="drive.selected_at"><strong>Selected At:</strong> {{ new Date(drive.selected_at).toLocaleString() }}</p>
 
             <button

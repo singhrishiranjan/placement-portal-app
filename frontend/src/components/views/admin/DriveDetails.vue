@@ -10,11 +10,28 @@ const drive = ref(null);
 const adminRemarks = ref('');
 const isUpdating = ref(false);
 
+const driveFields = [
+    { key: 'drive_id', label: 'Drive ID' },
+    { key: 'company_id', label: 'Company ID' },
+    { key: 'job_title', label: 'Job Title' },
+    { key: 'job_description', label: 'Job Description' },
+    { key: 'eligibility_criteria', label: 'Eligibility Criteria' },
+    { key: 'application_deadline', label: 'Application Deadline' },
+    { key: 'status', label: 'Status' },
+];
+
+const displayValue = (value) => {
+    if (value === null || value === undefined || value === '') {
+        return 'Not set';
+    }
+    return value;
+};
+
 onMounted(async () => {
     try {
         const response = await api.get(`/admin/drives?drive_id=${driveId}`);
         drive.value = response.data;
-        adminRemarks.value = drive.value.admin_remarks;
+        adminRemarks.value = drive.value.admin_remarks || '';
     } catch (error) {
         console.error('Failed to fetch drive details:', error);
     }
@@ -44,13 +61,12 @@ const updateStatus = async (newStatus) => {
 <template>
     <div v-if="drive">
         <h1>Drive Details</h1>
-        <p><strong>Drive ID:</strong> {{ drive.drive_id }}</p>
-        <p><strong>Company ID:</strong> {{ drive.company_id }}</p>
-        <p><strong>Job Title:</strong> {{ drive.job_title }}</p>
-        <p><strong>Job Description:</strong> {{ drive.job_description }}</p>
-        <p><strong>Eligibility Criteria:</strong> {{ drive.eligibility_criteria }}</p>
-        <p><strong>Application Deadline:</strong> {{ drive.application_deadline }}</p>
-        <p><strong>Status:</strong> {{ drive.status }}</p>
+
+        <div v-for="field in driveFields" :key="field.key">
+            <p>
+                <strong>{{ field.label }}:</strong> {{ displayValue(drive[field.key]) }}
+            </p>
+        </div>
 
         <div>
             <label for="remarks">Admin Remarks:</label>
@@ -79,7 +95,6 @@ const updateStatus = async (newStatus) => {
         >
             Request Revision
         </button>
-
 
         <button
             :disabled="isUpdating || drive.status === 'cancelled'"

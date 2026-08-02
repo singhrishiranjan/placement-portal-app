@@ -1,6 +1,6 @@
 <script setup>
 import { ref, onMounted } from 'vue';
-import { useRoute } from 'vue-router'
+import { useRoute } from 'vue-router';
 import api from '@/api';
 
 const route = useRoute();
@@ -10,6 +10,24 @@ const company = ref(null);
 
 const adminRemarks = ref('');
 const isUpdating = ref(false);
+
+const companyFields = [
+    { key: 'user_id', label: 'User ID' },
+    { key: 'company_id', label: 'Company ID' },
+    { key: 'username', label: 'Username' },
+    { key: 'company_name', label: 'Company Name' },
+    { key: 'hr_contact', label: 'HR Contact' },
+    { key: 'website', label: 'Website' },
+    { key: 'status', label: 'Current Status' },
+    { key: 'admin_remarks', label: 'Admin Remarks' },
+];
+
+const displayValue = (value) => {
+    if (value === null || value === undefined || value === '') {
+        return 'Not set';
+    }
+    return value;
+};
 
 onMounted(async () => {
     try {
@@ -24,15 +42,14 @@ onMounted(async () => {
 const updateStatus = async (newStatus) => {
     isUpdating.value = true;
     try {
-        const response = await api.put(`/admin/companyProfile/${companyUserId}/status`, {
+        await api.put(`/admin/companyProfile/${companyUserId}/status`, {
             status: newStatus,
             admin_remarks: adminRemarks.value
         });
-        
 
         company.value.status = newStatus;
         company.value.admin_remarks = adminRemarks.value;
-        
+
         alert(`Status successfully updated to: ${newStatus}`);
     } catch (error) {
         console.error('Failed to update status:', error);
@@ -46,13 +63,12 @@ const updateStatus = async (newStatus) => {
 <template>
     <div v-if="company">
         <h1>Company Profile</h1>
-        <p><strong>User Id:</strong> {{ company.user_id }}</p>
-        <p><strong>Company Id:</strong> {{ company.company_id }}</p>
-        <p><strong>Username:</strong> {{ company.username }}</p>
-        <p><strong>Company Name:</strong> {{ company.company_name }}</p>
-        <p><strong>Website:</strong> {{ company.website }}</p>
-        <p><strong>Description:</strong> {{ company.description }}</p>
-        <p><strong>Current Status:</strong> {{ company.status }}</p>
+
+        <div v-for="field in companyFields" :key="field.key">
+            <p>
+                <strong>{{ field.label }}:</strong> {{ displayValue(company[field.key]) }}
+            </p>
+        </div>
 
         <div>
             <label for="remarks">Admin Remarks:</label>
@@ -62,21 +78,24 @@ const updateStatus = async (newStatus) => {
 
         <br>
 
-        <button 
-            :disabled="isUpdating || company.status === 'approved'" 
-            @click="updateStatus('approved')">
+        <button
+            :disabled="isUpdating || company.status === 'approved'"
+            @click="updateStatus('approved')"
+        >
             Approve
         </button>
-        
-        <button 
-            :disabled="isUpdating || company.status === 'revision_requested'" 
-            @click="updateStatus('revision_requested')">
+
+        <button
+            :disabled="isUpdating || company.status === 'revision_requested'"
+            @click="updateStatus('revision_requested')"
+        >
             Request Revision
         </button>
-        
-        <button 
-            :disabled="isUpdating || company.status === 'blacklisted'" 
-            @click="updateStatus('blacklisted')">
+
+        <button
+            :disabled="isUpdating || company.status === 'blacklisted'"
+            @click="updateStatus('blacklisted')"
+        >
             Blacklist
         </button>
     </div>

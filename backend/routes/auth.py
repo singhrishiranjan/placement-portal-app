@@ -41,6 +41,43 @@ def roles_required(*roles):
     return decorator
 
 
+def _get_profile_login_state(user):
+    if user.role == 'student':
+        profile = StudentProfile.query.filter_by(user_id=user.id).first()
+        if not profile:
+            return False, "Your profile is not ready for login yet.", 403, None, None
+
+        if profile.status == 'blacklisted':
+            return False, "Your account is blocked. Please contact the admin for assistance.", 403, profile.status, profile.admin_remarks
+
+        if profile.status == 'pending':
+            return True, "Your profile is under review. You cannot access the portal yet.", 200, profile.status, profile.admin_remarks
+
+        if profile.status == 'revision_requested':
+            return True, "Your profile requires revision. Please review the feedback and update your profile.", 200, profile.status, profile.admin_remarks
+
+        if profile.status == 'verified':
+            return True, None, 200, profile.status, profile.admin_remarks
+
+    elif user.role == 'company':
+        profile = CompanyProfile.query.filter_by(user_id=user.id).first()
+        if not profile:
+            return False, "Your profile is not ready for login yet.", 403, None, None
+
+        if profile.status == 'blacklisted':
+            return False, "Your account is blocked. Please contact the admin for assistance.", 403, profile.status, profile.admin_remarks
+
+        if profile.status == 'pending':
+            return True, "Your profile is under review. You cannot access the portal yet.", 200, profile.status, profile.admin_remarks
+
+        if profile.status == 'revision_requested':
+            return True, "Your profile requires revision. Please review the feedback and update your profile.", 200, profile.status, profile.admin_remarks
+
+        if profile.status == 'approved':
+            return True, None, 200, profile.status, profile.admin_remarks
+
+    return True, None, 200, None, None
+
 
 @auth_bp.route('/student/register', methods=['POST'])
 def register_student():
@@ -127,18 +164,29 @@ def login():
     user = User.query.filter_by(username=username).first()
     if not user or not check_password_hash(user.password_hash, password):
         return jsonify({"message": "Invalid username or password"}), 401
-        
+
     if not user.is_active:
         return jsonify({"message": "Account is deactivated. Please contact the admin."}), 403
+
+    can_login, access_message, status_code, profile_status, admin_remarks = _get_profile_login_state(user)
+    if not can_login:
+        return jsonify({"message": access_message}), status_code or 403
 
     access_token = create_access_token(
         identity=str(user.id),
         additional_claims={"role": user.role}
     )
-    response = jsonify({
+    response_payload = {
         "message": "Login successful",
-        "role": user.role
-    })
+        "role": user.role,
+        "profile_status": profile_status,
+        "admin_remarks": admin_remarks,
+    }
+    if access_message:
+        response_payload["message"] = access_message
+        response_payload["access"] = "restricted"
+
+    response = jsonify(response_payload)
     set_access_cookies(response, access_token)
 
     return response, 200
@@ -160,35 +208,4 @@ def get_current_user():
         "role": claims.get("role")
     }), 200
 
-
-@auth_bp.route('/reminder-preferences', methods=['GET', 'PUT'])
-@jwt_required()
-def reminder_preferences():
-    current_user_id = int(get_jwt_identity())
-    user = User.query.get(current_user_id)
-    if not user:
-        return jsonify({"error": "User not found"}), 404
-
-    if request.method == 'GET':
-        return jsonify({
-            "reminder_enabled": bool(user.reminder_enabled),
-            "reminder_time": user.reminder_time or '09:00',
-        }), 200
-
-    data = request.get_json() or {}
-    if 'reminder_enabled' in data:
-        user.reminder_enabled = bool(data.get('reminder_enabled'))
-
-    if 'reminder_time' in data:
-        normalized_time = _normalize_reminder_time(data.get('reminder_time'))
-        if normalized_time is None and data.get('reminder_time') not in (None, ''):
-            return jsonify({"error": "Reminder time must be in HH:MM format"}), 400
-        user.reminder_time = normalized_time or '09:00'
-
-    db.session.commit()
-    return jsonify({
-        "message": "Reminder preferences updated",
-        "reminder_enabled": bool(user.reminder_enabled),
-        "reminder_time": user.reminder_time or '09:00',
-    }), 200
 

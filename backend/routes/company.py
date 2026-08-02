@@ -1,5 +1,5 @@
 from flask import Blueprint, jsonify, request
-from models.models import db, CompanyProfile, PlacementDrive, Application
+from models.models import db, CompanyProfile, PlacementDrive, Application, User
 from routes.auth import roles_required
 from flask_jwt_extended import jwt_required, get_jwt_identity
 from datetime import datetime, timezone
@@ -21,6 +21,7 @@ def get_company_details():
             'company_id': company.id,
             'user_id': company.user_id,
             'company_name': company.company_name,
+            'email': company.user.email,
             'hr_contact': company.hr_contact,
             'website': company.website,
             'status': company.status,
@@ -28,7 +29,43 @@ def get_company_details():
         }), 200
         
     except Exception as e:
-        return jsonify({'error while fetching company data': str(e)}), 500
+        return jsonify({'message': f'Failed to fetch company details: {str(e)}'}), 500
+
+
+@company_bp.route('/details', methods=['PUT'])
+@roles_required('company')
+def update_company_details():
+    try:
+        company_user_id = get_jwt_identity()
+        company = CompanyProfile.query.filter_by(user_id=company_user_id).first()
+        if not company:
+            return jsonify({'message': 'Company profile not found'}), 404
+
+        data = request.get_json() or {}
+
+        if 'company_name' in data:
+            company_name = str(data.get('company_name', '')).strip()
+            if not company_name:
+                return jsonify({'message': 'Company name is required'}), 400
+            company.company_name = company_name
+
+        if 'email' in data:
+            email = str(data.get('email', '')).strip()
+            company.user.email = email or None
+
+        if 'hr_contact' in data:
+            company.hr_contact = str(data.get('hr_contact', '')).strip() or None
+
+        if 'website' in data:
+            company.website = str(data.get('website', '')).strip() or None
+
+        company.status = 'pending'
+        db.session.commit()
+
+        return jsonify({'message': 'Profile update submitted for review'}), 200
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'message': f'Failed to update company details: {str(e)}'}), 500
     
 # endpoint to accept form for placement drives created by the company
 @company_bp.route('/create_drive', methods=['POST'])
@@ -40,7 +77,7 @@ def create_placement_drive():
         if not company:
             return jsonify({'error': 'Company profile not found'}), 404
         if company.status != 'approved':
-            return jsonify({'error': 'Company profile is not approved to create placement drives'}), 403
+            return jsonify({'message': 'Company profile is not approved to create placement drives'}), 403
         
         data = request.get_json()
         job_title = data.get('job_title')
@@ -49,7 +86,7 @@ def create_placement_drive():
         application_deadline = data.get('application_deadline')
 
         if not all([job_title, job_description, application_deadline]):
-            return jsonify({'error': 'Missing required fields'}), 400
+            return jsonify({'message': 'Missing required fields'}), 400
 
         
         new_drive = PlacementDrive()
@@ -67,7 +104,7 @@ def create_placement_drive():
 
     except Exception as e:
         db.session.rollback()
-        return jsonify({'error while creating placement drive': str(e)}), 500
+        return jsonify({'message': f'Failed to create placement drive: {str(e)}'}), 500
 
 # This is to make an endpoint that accepts query parameters for drive status and count to fetch placement drives
 @company_bp.route('/drives', methods=['GET'])
@@ -86,7 +123,7 @@ def get_ongoing_drives():
         if drive_id:
             drive = PlacementDrive.query.filter_by(id=drive_id, company_id=company.id).first()
             if not drive:
-                return jsonify({'error': 'Placement drive not found'}), 404
+                return jsonify({'message': 'Placement drive not found'}), 404
             
             drive_data = {
                 'company_user_id': drive.company.user_id,
@@ -119,7 +156,7 @@ def get_ongoing_drives():
         return jsonify(drives_data), 200
 
     except Exception as e:
-        return jsonify({'error while fetching ongoing drives': str(e)}), 500    
+        return jsonify({'message': f'Failed to fetch drives: {str(e)}'}), 500    
 
 
 
@@ -140,7 +177,7 @@ def get_drive_applications(drive_id):
         if application_id:
             application = Application.query.filter_by(id=application_id, drive_id=drive.id).first()
             if not application:
-                return jsonify({'error': 'Application not found'}), 404
+                return jsonify({'message': 'Application not found'}), 404
 
             application_data = {
                 'application_id': application.id,
@@ -148,6 +185,7 @@ def get_drive_applications(drive_id):
                 'student_user_id': application.student.user_id,
                 'student_enrollment_no': application.student.enrollment_no,
                 'student_full_name': application.student.full_name,
+                'student_email': application.student.user.email,
                 'student_department': application.student.department,
                 'student_cgpa': application.student.cgpa,
                 'student_graduation_year': application.student.graduation_year,
@@ -164,6 +202,11 @@ def get_drive_applications(drive_id):
                 'student_user_id': application.student.user_id,
                 'student_enrollment_no': application.student.enrollment_no,
                 'student_full_name': application.student.full_name,
+                'student_email': application.student.user.email,
+                'student_department': application.student.department,
+                'student_cgpa': application.student.cgpa,
+                'student_graduation_year': application.student.graduation_year,
+                'resume_file_path': application.student.resume_file_path,
                 'status': application.status,
                 'selected_at': application.selected_at.isoformat() if application.selected_at else None,
             }
@@ -173,7 +216,7 @@ def get_drive_applications(drive_id):
         return jsonify(applications), 200
 
     except Exception as e:
-        return jsonify({'error while fetching applicants': str(e)}), 500
+        return jsonify({'message': f'Failed to fetch applicants: {str(e)}'}), 500
     
 
 @company_bp.route('/drives/<int:drive_id>/applications/<int:application_id>/status', methods=['PUT'])
@@ -183,21 +226,21 @@ def update_application_status(drive_id, application_id):
         company_user_id = get_jwt_identity()
         company = CompanyProfile.query.filter_by(user_id=company_user_id).first()
         if not company:
-            return jsonify({'error': 'Company profile not found'}), 404
+            return jsonify({'message': 'Company profile not found'}), 404
         
         drive = PlacementDrive.query.filter_by(id=drive_id, company_id=company.id).first()
         if not drive:
-            return jsonify({'error': 'Placement drive not found'}), 404
+            return jsonify({'message': 'Placement drive not found'}), 404
         
         application = Application.query.filter_by(id=application_id, drive_id=drive.id).first()
         if not application:
-            return jsonify({'error': 'Application not found'}), 404
+            return jsonify({'message': 'Application not found'}), 404
         
         data = request.get_json()
         new_status = data.get('status')
         
         if new_status not in ['applied', 'shortlisted', 'rejected', 'selected', 'waiting']:
-            return jsonify({'error': 'Invalid status value'}), 400
+            return jsonify({'message': 'Invalid status value'}), 400
         
         application.status = new_status
         if new_status == 'selected':
@@ -210,7 +253,7 @@ def update_application_status(drive_id, application_id):
 
     except Exception as e:
         db.session.rollback()
-        return jsonify({'error while updating application status': str(e)}), 500
+        return jsonify({'message': f'Failed to update application status: {str(e)}'}), 500
     
 
 
@@ -221,17 +264,17 @@ def update_drive_status(drive_id):
         company_user_id = get_jwt_identity()
         company = CompanyProfile.query.filter_by(user_id=company_user_id).first()
         if not company:
-            return jsonify({'error': 'Company profile not found'}), 404
+            return jsonify({'message': 'Company profile not found'}), 404
         
         drive = PlacementDrive.query.filter_by(id=drive_id, company_id=company.id).first()
         if not drive:
-            return jsonify({'error': 'Placement drive not found'}), 404
+            return jsonify({'message': 'Placement drive not found'}), 404
         
         data = request.get_json()
         new_status = data.get('status')
         
         if new_status not in ['ongoing', 'completed']:
-            return jsonify({'error': 'Invalid status value'}), 400
+            return jsonify({'message': 'Invalid status value'}), 400
         
         drive.status = new_status
         db.session.commit()
@@ -240,4 +283,4 @@ def update_drive_status(drive_id):
 
     except Exception as e:
         db.session.rollback()
-        return jsonify({'error while updating placement drive status': str(e)}), 500
+        return jsonify({'message': f'Failed to update placement drive status: {str(e)}'}), 500

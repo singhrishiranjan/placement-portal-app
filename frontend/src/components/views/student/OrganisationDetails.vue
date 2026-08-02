@@ -8,6 +8,20 @@ const router = useRouter();
 const companyId = route.params.company_id;
 
 const organisation = ref(null);
+const organisationFields = [
+    { key: 'company_id', label: 'Company ID' },
+    { key: 'website', label: 'Website' },
+    { key: 'hr_contact', label: 'HR Contact' },
+    { key: 'status', label: 'Status' },
+];
+
+const displayValue = (value) => {
+    if (value === null || value === undefined || value === '') {
+        return 'Not set';
+    }
+    return value;
+};
+
 const loadOrganisation = async () => {
     try {
         const response = await api.get(`/student/organisations/${companyId}`);
@@ -37,14 +51,13 @@ onMounted(() => {
         <div v-if="organisation">
             <h1>{{ organisation.company_name }}</h1>
             <p>Explore the company profile and ongoing drives below.</p>
-            <p>Status: {{ organisation.status }}</p>
 
             <h2>Details</h2>
-            <ul>
-                <li>Website: {{ organisation.website || 'N/A' }}</li>
-                <li>HR contact: {{ organisation.hr_contact || 'N/A' }}</li>
-                <li>Company ID: {{ organisation.company_id }}</li>
-            </ul>
+            <div v-for="field in organisationFields" :key="field.key">
+                <p>
+                    <strong>{{ field.label }}:</strong> {{ displayValue(organisation[field.key]) }}
+                </p>
+            </div>
 
             <h2>Ongoing Drives</h2>
             <p v-if="organisation.ongoing_drives.length === 0">No ongoing drives at the moment.</p>

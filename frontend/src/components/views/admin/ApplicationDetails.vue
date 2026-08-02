@@ -9,6 +9,22 @@ const applicationId = route.params.application_id;
 const application = ref(null);
 const isUpdating = ref(false);
 
+const applicationFields = [
+    { key: 'application_id', label: 'Application ID' },
+    { key: 'student_id', label: 'Student ID' },
+    { key: 'drive_id', label: 'Drive ID' },
+    { key: 'status', label: 'Status' },
+    { key: 'applied_on', label: 'Applied On' },
+    { key: 'selected_at', label: 'Selected At' },
+];
+
+const displayValue = (value) => {
+    if (value === null || value === undefined || value === '') {
+        return 'Not set';
+    }
+    return value;
+};
+
 onMounted(async () => {
     try {
         const response = await api.get(`/admin/applications?application_id=${applicationId}`);
@@ -17,22 +33,19 @@ onMounted(async () => {
         console.error('Failed to fetch application details:', error);
     }
 });
-
 </script>
 
 <template>
     <div v-if="application">
         <h1>Application Details</h1>
 
-        <p><strong>Application ID:</strong> {{ application.application_id }}</p>
-        <p><strong>Student ID:</strong> {{ application.student_id }}</p>
-        <p><strong>Drive ID:</strong> {{ application.drive_id }}</p>
-        <p><strong>Status:</strong> {{ application.status }}</p>
-        <p><strong>Applied On:</strong> {{ application.applied_on }}</p>
-        <p><strong>Selected At:</strong> {{ application.selected_at || 'N/A' }}</p>
+        <div v-for="field in applicationFields" :key="field.key">
+            <p>
+                <strong>{{ field.label }}:</strong> {{ displayValue(application[field.key]) }}
+            </p>
+        </div>
 
         <br>
-
     </div>
 
     <div v-else>
