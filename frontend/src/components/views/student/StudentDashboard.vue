@@ -106,7 +106,9 @@ onMounted(() => {
                 <div>
                     <span>{{ application.company_name }}</span> -
                     <span>{{ application.drive_title }}</span> -
+                    <span>Status: {{ application.application_status }}</span> -
                     <span>Applied: {{ formatDate(application.applied_on) }}</span>
+                    <span v-if="application.selected_at"> - Selected: {{ formatDate(application.selected_at) }}</span>
                     <button @click="viewDrive(application.drive_id)">View</button>
                 </div>
             </li>

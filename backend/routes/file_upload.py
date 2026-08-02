@@ -3,7 +3,7 @@ import uuid
 from flask import Blueprint, request, jsonify, send_from_directory
 from flask_jwt_extended import jwt_required, get_jwt_identity
 from models.models import db, StudentProfile
-from services.parser import ResumeParser
+from services.parser import detect_file_type, extract_text
 from routes.auth import roles_required
 
 
@@ -38,13 +38,13 @@ def upload_resume():
     file.save(temp_path)
 
     try:
-        detected_file_type = ResumeParser.detect_file_type(temp_path)
+        detected_file_type = detect_file_type(temp_path)
 
         if detected_file_type not in ALLOWED_EXTENSIONS:
             os.remove(temp_path)
             return jsonify({"message": "Unsupported format. Only PDF and DOCX allowed."}), 400
 
-        normalized_text = ResumeParser.extract_text(temp_path, detected_file_type)
+        normalized_text = extract_text(temp_path, detected_file_type)
 
         filename = f"{student.id}_resume.{detected_file_type}"
         final_path = os.path.join(UPLOAD_FOLDER, filename)

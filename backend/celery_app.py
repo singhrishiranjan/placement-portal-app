@@ -1,0 +1,53 @@
+from celery import Celery
+from celery.schedules import crontab
+
+
+BROKER_URL = 'redis://localhost:6379/0'
+RESULT_BACKEND = 'redis://localhost:6379/0'
+TIMEZONE = 'Asia/Kolkata'
+
+
+def make_celery(app):
+    celery = Celery(
+        app.import_name,
+        broker=BROKER_URL,
+        backend=RESULT_BACKEND,
+    )
+    celery.conf.update(
+        {
+            'broker_url': BROKER_URL,
+            'result_backend': RESULT_BACKEND,
+            'timezone': TIMEZONE,
+            'accept_content': ['json'],
+            'task_serializer': 'json',
+            'result_serializer': 'json',
+            'beat_schedule': {
+                'send-monthly-report': {
+                    'task': 'services.tasks.send_monthly_report',
+                    'schedule': crontab(minute=0, hour=0, day_of_month='1'),
+                    'args': (),
+                },
+                'send-deadline-reminders': {
+                    'task': 'services.tasks.send_deadline_reminders',
+                    'schedule': crontab(minute=0, hour=0),
+                    'args': (),
+                },
+            },
+        }
+    )
+
+    @celery.task(name='services.tasks.send_monthly_report')
+    def send_monthly_report(start_iso: str | None = None, end_iso: str | None = None):
+        from services.tasks import send_monthly_report_sync
+
+        with app.app_context():
+            return send_monthly_report_sync(start_iso, end_iso)
+
+    @celery.task(name='services.tasks.send_deadline_reminders')
+    def send_deadline_reminders(reference_time: str | None = None):
+        from services.tasks import send_deadline_reminders_sync
+
+        with app.app_context():
+            return send_deadline_reminders_sync(reference_time)
+
+    return celery

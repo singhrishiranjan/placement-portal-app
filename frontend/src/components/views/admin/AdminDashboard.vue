@@ -34,6 +34,40 @@ const handleStudentSearch = async (event) => {
     }
 }
 
+const reportDate = ref(new Date().toISOString().slice(0,10));
+
+const downloadReport = async () => {
+    try {
+        const to = reportDate.value;
+        const resp = await api.get('/admin/report', { params: { to }, responseType: 'blob' });
+        const url = window.URL.createObjectURL(new Blob([resp.data]));
+        const link = document.createElement('a');
+        const disposition = resp.headers['content-disposition'] || '';
+        let filename = `report_${to}.csv`;
+        const fnameMatch = disposition.match(/filename=(.+)$/);
+        if (fnameMatch) filename = fnameMatch[1].replace(/"/g, '');
+        link.href = url;
+        link.setAttribute('download', filename);
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+    } catch (error) {
+        console.error('Failed to download report', error);
+        alert('Failed to download report');
+    }
+}
+
+const emailReport = async () => {
+    try {
+        const to = reportDate.value;
+        await api.get('/admin/report', { params: { to, send: true }, responseType: 'arraybuffer' });
+        alert('Report emailed to admin.');
+    } catch (error) {
+        console.error('Failed to email report', error);
+        alert('Failed to send email');
+    }
+}
+
 const searchCompanyQuery = ref('');
 const searchCompanyResult = ref([]);
 const handleCompanySearch = async (event) => {
@@ -138,6 +172,12 @@ onMounted(() => {
 <template>
     <div>
         <button @click="logout">Logout</button>
+        <div>
+            <label for="reportDate">Report to:</label>
+            <input id="reportDate" type="date" v-model="reportDate" />
+            <button @click="downloadReport">Download Report</button>
+            <button @click="emailReport">Email Report</button>
+        </div>
     </div>
     <div><h1>Admin Dashboard</h1></div>
     <div>
@@ -146,7 +186,7 @@ onMounted(() => {
             <ul>
                 <li v-for="result in searchStudentResult" :key="result.user_id">
                     <router-link :to="`/admin/StudentProfile/${result.user_id}`">
-                        {{ result.username }} - {{  result.full_name }}
+                        {{ result.username }} - {{  result.full_name }} - {{ result.enrollment_no }}
                     </router-link>
                 </li>
             </ul>
@@ -169,7 +209,7 @@ onMounted(() => {
         <h2>Registered Students</h2>
         <ol>
             <li v-for="student in registeredStudents" :key="student.user_id">
-                {{ student.username }} - {{  student.full_name }}
+                {{ student.username }} - {{  student.full_name }} - {{ student.enrollment_no }}
                 <router-link :to="`/admin/StudentProfile/${student.user_id}`">
                     <button>View</button>
                 </router-link>
@@ -193,7 +233,7 @@ onMounted(() => {
         <h2>Student Applications</h2>
         <ol>
             <li v-for="student in unverifiedStudents" :key="student.user_id">
-                {{ student.username }} - {{  student.full_name }}
+                {{ student.username }} - {{  student.full_name }} - {{ student.enrollment_no }}
                 <router-link :to="`/admin/StudentProfile/${student.user_id}`">
                     <button>Verify</button>
                 </router-link>

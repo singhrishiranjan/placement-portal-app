@@ -16,7 +16,7 @@ def get_drives():
         if not student:
             return jsonify({'error': 'Student profile not found'}), 404
         # use descending order to show recent drives first
-        query = PlacementDrive.query.order_by(PlacementDrive.id.desc()).limit(5).all()
+        query = PlacementDrive.query.filter(PlacementDrive.status != 'pending').order_by(PlacementDrive.id.desc()).limit(5).all()
         return jsonify([{
             'drive_id': drive.id,
             'company_id': drive.company_id,
@@ -114,6 +114,7 @@ def get_applications():
                 'drive_status': application.drive.status,
                 'application_status': application.status,
                 'applied_on': application.applied_on.isoformat() if application.applied_on else None,
+                'selected_at': application.selected_at.isoformat() if application.selected_at else None,
             }
             for application in applications
         ]), 200
@@ -146,6 +147,7 @@ def get_drive_details(drive_id):
             'application_deadline': drive.application_deadline.isoformat(),
             'status': drive.status,
             'application_status': existing_application.status if existing_application else None,
+            'selected_at': existing_application.selected_at.isoformat() if existing_application and existing_application.selected_at else None,
             'has_applied': existing_application is not None,
         }), 200
     except Exception as e:
@@ -164,6 +166,7 @@ def get_student_details():
         return jsonify({
             'student_id': student.id,
             'user_id': student.user_id,
+            'enrollment_no': student.enrollment_no,
             'username': student.user.username,
             'full_name': student.full_name,
             'department': student.department,

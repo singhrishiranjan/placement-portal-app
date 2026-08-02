@@ -47,8 +47,10 @@ onMounted(() => {
             <p><strong>Application ID: </strong> {{ application.application_id }}</p>
             <p><strong>Drive ID: </strong> {{ application.drive_id }}</p>
             <p><strong>Student User ID: </strong> {{ application.student_user_id }}</p>
+            <p><strong>Enrollment Number: </strong> {{ application.student_enrollment_no }}</p>
             <p><strong>Student Name: </strong> {{ application.student_full_name }}</p>
             <p><strong>Status: </strong> {{ application.status }}</p>
+            <p><strong>Selected At: </strong> {{ application.selected_at || 'N/A' }}</p>
             <p><strong>Resume File Path: </strong> {{ application.resume_file_path }}</p>
         </div>
     </div>

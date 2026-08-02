@@ -2,7 +2,7 @@ from flask import Blueprint, jsonify, request
 from models.models import db, CompanyProfile, PlacementDrive, Application
 from routes.auth import roles_required
 from flask_jwt_extended import jwt_required, get_jwt_identity
-from datetime import datetime
+from datetime import datetime, timezone
 
 
 company_bp = Blueprint('company', __name__, url_prefix='/api/company')
@@ -52,14 +52,13 @@ def create_placement_drive():
             return jsonify({'error': 'Missing required fields'}), 400
 
         
-        new_drive = PlacementDrive(
-            company_id=company.id,
-            job_title=job_title,
-            job_description=job_description,
-            eligibility_criteria=eligibility_criteria,
-            application_deadline=datetime.fromisoformat(application_deadline),
-            status='pending'
-        )
+        new_drive = PlacementDrive()
+        new_drive.company_id = company.id
+        new_drive.job_title = job_title
+        new_drive.job_description = job_description
+        new_drive.eligibility_criteria = eligibility_criteria
+        new_drive.application_deadline = datetime.fromisoformat(application_deadline)
+        new_drive.status = 'pending'
         
         db.session.add(new_drive)
         db.session.commit()
@@ -147,11 +146,13 @@ def get_drive_applications(drive_id):
                 'application_id': application.id,
                 'drive_id': application.drive_id,
                 'student_user_id': application.student.user_id,
+                'student_enrollment_no': application.student.enrollment_no,
                 'student_full_name': application.student.full_name,
                 'student_department': application.student.department,
                 'student_cgpa': application.student.cgpa,
                 'student_graduation_year': application.student.graduation_year,
                 'status': application.status,
+                'selected_at': application.selected_at.isoformat() if application.selected_at else None,
                 'resume_file_path': application.student.resume_file_path
             }
             return jsonify(application_data), 200
@@ -161,8 +162,10 @@ def get_drive_applications(drive_id):
                 'application_id': application.id,
                 'drive_id': application.drive_id,
                 'student_user_id': application.student.user_id,
+                'student_enrollment_no': application.student.enrollment_no,
                 'student_full_name': application.student.full_name,
                 'status': application.status,
+                'selected_at': application.selected_at.isoformat() if application.selected_at else None,
             }
             for application in drive.applications
         ]
@@ -197,6 +200,10 @@ def update_application_status(drive_id, application_id):
             return jsonify({'error': 'Invalid status value'}), 400
         
         application.status = new_status
+        if new_status == 'selected':
+            application.selected_at = datetime.now(timezone.utc)
+        else:
+            application.selected_at = None
         db.session.commit()
 
         return jsonify({'message': 'Application status updated successfully', 'status': application.status}), 200

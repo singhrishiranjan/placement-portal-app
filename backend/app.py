@@ -7,6 +7,8 @@ from models.models import db, User
 from werkzeug.security import generate_password_hash
 from flask import Blueprint
 from flask_jwt_extended import JWTManager
+from celery_app import make_celery
+
 
 from routes.common import api_bp
 from routes.auth import auth_bp
@@ -45,6 +47,7 @@ def create_app():
     app.config['MAX_CONTENT_LENGTH'] = 2 * 1024 * 1024
     jwt = JWTManager(app)
 
+
     with app.app_context():
         db.create_all()
         admin = User.query.filter_by(role='admin').first()
@@ -55,6 +58,7 @@ def create_app():
             
             admin_user = User(
                 username='admin', # type: ignore
+                email='admin@placement.local', # type: ignore
                 password_hash=hashed_password, # type: ignore
                 role='admin', # type: ignore
                 is_active=True # type: ignore
@@ -64,6 +68,9 @@ def create_app():
             db.session.commit()
             print("Success! Admin created. (Username: admin, Password: admin123)")
         else:
+            if not admin.email:
+                admin.email = 'admin@placement.local'
+                db.session.commit()
             print("Database connected. Admin user already exists.")
 
     app.register_blueprint(api_bp)
@@ -77,6 +84,9 @@ def create_app():
 
 
 app = create_app()
+
+celery = make_celery(app)
+
 
 
 if __name__ == '__main__':

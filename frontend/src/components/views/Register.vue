@@ -8,6 +8,7 @@ const role = ref('student') // Default to student
 const username = ref('')
 const password = ref('')
 const fullName = ref('')
+const enrollmentNo = ref('')
 const companyName = ref('')
 
 // UI state
@@ -25,16 +26,26 @@ const handleRegister = async () => {
   try {
     let endpoint = ''
     let payload = {
-      username: username.value,
+      username: username.value.trim(),
       password: password.value
     }
 
     if (role.value === 'student') {
       endpoint = 'http://localhost:5000/api/auth/student/register'
-      payload.full_name = fullName.value
+      payload.full_name = fullName.value.trim()
+      payload.enrollment_no = enrollmentNo.value.trim()
+      if (!/^\d{6}$/.test(payload.enrollment_no)) {
+        throw new Error('Enrollment number must be a six digit number.')
+      }
+      if (!payload.full_name) {
+        throw new Error('Full name cannot be empty.')
+      }
     } else if (role.value === 'company') {
       endpoint = 'http://localhost:5000/api/auth/company/register'
-      payload.company_name = companyName.value
+      payload.company_name = companyName.value.trim()
+      if (!payload.company_name) {
+        throw new Error('Company name cannot be empty.')
+      }
     }
 
     // 2. Send the POST request to Flask
@@ -46,6 +57,7 @@ const handleRegister = async () => {
     username.value = ''
     password.value = ''
     fullName.value = ''
+    enrollmentNo.value = ''
     companyName.value = ''
     
     router.push('/login')
@@ -54,6 +66,8 @@ const handleRegister = async () => {
     isError.value = true
     if (error.response && error.response.data) {
       message.value = error.response.data.message
+    } else if (error instanceof Error) {
+      message.value = error.message
     } else {
       message.value = "An error occurred connecting to the server."
     }
@@ -101,6 +115,11 @@ const handleRegister = async () => {
     <div v-if="role === 'student'">
     <label for="fullName">Full Name</label>
     <input type="text" id="fullName" v-model="fullName" :required="role === 'student'">
+    </div>
+
+    <div v-if="role === 'student'">
+    <label for="enrollmentNo">Enrollment Number</label>
+    <input type="text" id="enrollmentNo" v-model="enrollmentNo" :required="role === 'student'" pattern="[0-9]{6}" minlength="6" maxlength="6" inputmode="numeric">
     </div>
 
     <!-- Conditional Field: Company -->

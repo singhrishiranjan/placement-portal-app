@@ -29,6 +29,7 @@ onMounted(async () => {
         <p><strong>Drive ID:</strong> {{ application.drive_id }}</p>
         <p><strong>Status:</strong> {{ application.status }}</p>
         <p><strong>Applied On:</strong> {{ application.applied_on }}</p>
+        <p><strong>Selected At:</strong> {{ application.selected_at || 'N/A' }}</p>
 
         <br>
 

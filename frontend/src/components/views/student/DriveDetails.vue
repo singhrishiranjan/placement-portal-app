@@ -55,6 +55,7 @@ onMounted(() => {
             <p><strong>Application Deadline:</strong> {{ new Date(drive.application_deadline).toLocaleString() }}</p>
             <p><strong>Status:</strong> {{ drive.status }}</p>
             <p><strong>Your Application Status:</strong> {{ drive.application_status || 'Not applied' }}</p>
+            <p v-if="drive.selected_at"><strong>Selected At:</strong> {{ new Date(drive.selected_at).toLocaleString() }}</p>
 
             <button
                 v-if="!drive.has_applied"

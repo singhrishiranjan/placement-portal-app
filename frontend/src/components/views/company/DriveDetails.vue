@@ -91,7 +91,7 @@ onMounted(() => {
         <div v-if="applications.length > 0">
             <ul>
                 <li v-for="application in applications" :key="applications.application_id">
-                    {{ application.student_full_name }} - {{ application.status }} - <button @click="reviewApplication(application.application_id, application.drive_id)">Review Application</button>
+                    {{ application.student_full_name }} ({{ application.student_enrollment_no }}) - {{ application.status }}<span v-if="application.selected_at"> - Selected: {{ application.selected_at }}</span> - <button @click="reviewApplication(application.application_id, application.drive_id)">Review Application</button>
                 </li>
             </ul>
         </div>

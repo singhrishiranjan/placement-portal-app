@@ -23,6 +23,7 @@ def get_students():
             return jsonify({
                 "student_id": student.id,
                 "user_id": student.user_id,
+                "enrollment_no": student.enrollment_no,
                 "username": student.user.username,
                 "full_name": student.full_name,
                 "department": student.department,
@@ -61,6 +62,7 @@ def get_students():
                 {
                 "student_id": s.id,
                 "user_id": s.user_id,
+                "enrollment_no": s.enrollment_no,
                 "username": s.user.username,
                 "full_name": s.full_name,
                 "department": s.department,
@@ -83,6 +85,9 @@ def get_students():
 
 
 from flask import request
+from flask import make_response
+from datetime import datetime, timezone, date
+import services.tasks as tasks
 
 @admin_bp.route('/companies', methods=['GET'])
 @roles_required('admin')
@@ -315,7 +320,8 @@ def get_applications():
                 "student_id": application.student_id,
                 "drive_id": application.drive_id,
                 "status": application.status,
-                "applied_on": application.applied_on.isoformat()
+                "applied_on": application.applied_on.isoformat() if application.applied_on else None,
+                "selected_at": application.selected_at.isoformat() if application.selected_at else None,
             }), 200
 
         status = request.args.get("status")
@@ -341,7 +347,8 @@ def get_applications():
                     "student_user_id": app.student.user_id,
                     "drive_id": app.drive_id,
                     "status": app.status,
-                    "applied_on": app.applied_on.isoformat()
+                    "applied_on": app.applied_on.isoformat() if app.applied_on else None,
+                    "selected_at": app.selected_at.isoformat() if app.selected_at else None,
                 }
                 for app in applications
             ]
@@ -351,3 +358,55 @@ def get_applications():
             "message": "An error occurred while fetching applications",
             "error": str(e)
         }), 500
+
+
+@admin_bp.route('/report', methods=['GET'])
+@roles_required('admin')
+def get_report():
+    """Generate or immediately email a CSV report up to a specified date.
+
+    Query params:
+      - to: YYYY-MM-DD (inclusive end date). Defaults to today UTC.
+      - from: YYYY-MM-DD (inclusive start date). Defaults to first day of month of `to`.
+            - send: if true, send an email to admin with the report immediately.
+    """
+    try:
+        to_str = request.args.get('to')
+        from_str = request.args.get('from')
+        send_flag = request.args.get('send', 'false').lower() in ('1', 'true', 'yes')
+
+        if to_str:
+            to_date = date.fromisoformat(to_str)
+        else:
+            to_date = datetime.now(timezone.utc).date()
+
+        if from_str:
+            from_date = date.fromisoformat(from_str)
+        else:
+            from_date = to_date.replace(day=1)
+
+        # Build start/end datetimes (UTC)
+        start_dt = datetime.combine(from_date, datetime.min.time()).replace(tzinfo=timezone.utc)
+        end_dt = datetime.combine(to_date, datetime.max.time()).replace(tzinfo=timezone.utc)
+
+        csv_bytes, filename = tasks.generate_monthly_csv(start_dt, end_dt)
+        email_status = None
+
+        if send_flag:
+            try:
+                email_status = tasks.send_monthly_report_sync(
+                    start_dt.date().isoformat(),
+                    end_dt.date().isoformat(),
+                )
+            except Exception:
+                email_status = 'failed'
+
+        response = make_response(csv_bytes)
+        response.headers['Content-Type'] = 'text/csv'
+        response.headers['Content-Disposition'] = f'attachment; filename={filename}'
+        if send_flag:
+            response.headers['X-Email-Status'] = email_status or 'sent'
+        return response
+
+    except Exception as e:
+        return jsonify({"message": "An error occurred while generating the report", "error": str(e)}), 500

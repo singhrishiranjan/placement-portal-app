@@ -47,6 +47,7 @@ const updateStatus = async (newStatus) => {
         <h1>Student Profile</h1>
         <p><strong>User Id:</strong> {{ student.user_id }}</p>
         <p><strong>Student Id:</strong> {{ student.student_id }}</p>
+        <p><strong>Enrollment Number:</strong> {{ student.enrollment_no }}</p>
         <p><strong>Username:</strong> {{ student.username }}</p>
         <p><strong>Full Name:</strong> {{ student.full_name }}</p>
         <p><strong>Department:</strong> {{ student.department }}</p>

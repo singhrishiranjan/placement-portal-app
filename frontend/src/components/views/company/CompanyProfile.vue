@@ -3,6 +3,7 @@ import { onMounted, ref } from 'vue';
 import api from '@/api';
 
 const company = ref(null);
+
 const fetchCompanyProfile = async () => {
     try {
         const response = await api.get(`/company/details`);
@@ -27,7 +28,7 @@ onMounted(() => {
         <p><strong>Website:</strong> {{ company.website }}</p>
         <p><strong>Current Status:</strong> {{ company.status }}</p>
         <p><strong>Admin Remarks:</strong> {{ company.admin_remarks }}</p>
-    
+
     
     </div>
     
