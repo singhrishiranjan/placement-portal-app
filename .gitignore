@@ -64,6 +64,9 @@ dist-ssr/
 # --- Database ---
 *.sqlite3
 
+# --- Celery ---
+backend/celerybeat-schedule
+
 # --- Uploads ---
 uploads/
 backend/uploads/
