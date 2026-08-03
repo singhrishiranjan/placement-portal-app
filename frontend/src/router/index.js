@@ -17,6 +17,8 @@ import UserProfile from '@/components/views/UserProfile.vue'
 import DriveForm from '@/components/views/company/DriveForm.vue'
 import DriveProfileCompany from '@/components/views/company/DriveDetails.vue'
 import ApplicationDetailsCompany from '@/components/views/company/ApplicationDetails.vue'
+import ApplicationHistory from '@/components/views/student/ApplicationHistory.vue'
+
 
 const routes = [
     {
@@ -111,6 +113,12 @@ const routes = [
       name: 'application-profile-company',
       component: ApplicationDetailsCompany,
       meta: { requiresAuth: true, role: 'company' }
+    },
+    {
+      path: '/student/application-history',
+      name: 'application-history',
+      component: ApplicationHistory,
+      meta: { requiresAuth: true, role: 'student' }
     }
 ]
 const router = createRouter({

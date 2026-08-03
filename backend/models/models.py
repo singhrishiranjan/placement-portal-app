@@ -68,6 +68,17 @@ class Application(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     student_id = db.Column(db.Integer, db.ForeignKey('student_profile.id'), nullable=False)
     drive_id = db.Column(db.Integer, db.ForeignKey('placement_drive.id'), nullable=False)
-    status = db.Column(db.String(50), default='Applied') #applied, shortlisted, rejected, selected, waiting
+    status = db.Column(db.String(50), default='applied') #applied, shortlisted, rejected, selected, waiting
     applied_on = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
     selected_at = db.Column(db.DateTime, nullable=True)
+
+class ApplicationHistory(db.Model):
+    __tablename__ = 'application_history'
+    id = db.Column(db.Integer, primary_key=True)
+    student_id = db.Column(db.Integer, db.ForeignKey('student_profile.id'), nullable=False)
+    application_id = db.Column(db.Integer, db.ForeignKey('application.id'), nullable=False)
+    previous_status = db.Column(db.String(50))
+    new_status = db.Column(db.String(50), nullable=False)
+    changed_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc), nullable=False)
+    application = db.relationship('Application', backref=db.backref('history', lazy=True))
+    student = db.relationship('StudentProfile', backref=db.backref('application_histories', lazy=True))

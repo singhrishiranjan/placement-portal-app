@@ -84,6 +84,8 @@ onMounted(() => {
         <h1>Student Dashboard</h1>
         <button @click="logout">Logout</button>
         <router-link to="/Profile"><button>Profile</button></router-link>
+        <!-- This button takes to a page where student can see their application history -->
+        <router-link :to = "`/student/application-history`"><button>History</button></router-link>
 
         <h2>Recent Organisations</h2>
         <p>Browse the latest approved organisations and their open drives.</p>

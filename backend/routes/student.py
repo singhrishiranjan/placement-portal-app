@@ -1,6 +1,6 @@
 from flask import Blueprint, jsonify, request
 from routes.auth import roles_required
-from models.models import db, PlacementDrive, Application, StudentProfile, CompanyProfile, User
+from models.models import db, PlacementDrive, Application, ApplicationHistory, StudentProfile, CompanyProfile, User
 from flask_jwt_extended import jwt_required, get_jwt_identity
 
 # Prefix all routes here with /api/student
@@ -264,12 +264,46 @@ def apply_to_drive(drive_id):
         if existing_application:
             return jsonify({'message': 'You have already applied to this drive'}), 400
 
-        new_application = Application()
-        new_application.student_id = student.id
-        new_application.drive_id = drive_id
+        new_application = Application(
+            student_id=student.id,
+            drive_id=drive_id
+        )
+        new_application.history.append(
+            ApplicationHistory(
+                student_id=student.id,
+                previous_status=None,
+                new_status='applied'
+            )
+        )
         db.session.add(new_application)
         db.session.commit()
-        
         return jsonify({'message': 'Application submitted successfully'}), 201
     except Exception as e:
         return jsonify({'error': str(e)}), 500
+
+@student_bp.route('/application-history', methods = ['GET'])
+@roles_required('student')
+def get_application_history():
+    try:
+        student_user_id = get_jwt_identity()
+        student = StudentProfile.query.filter_by(user_id=student_user_id).first()
+        if not student:
+            return jsonify({'message': 'Student profile not found'}), 404
+
+        application_histories = ApplicationHistory.query.filter_by(student_id=student.id).order_by(ApplicationHistory.changed_at.desc()).all()
+
+        return jsonify([
+            {
+                'history_id': history.id,
+                'application_id': history.application_id,
+                'drive_id': history.application.drive_id,
+                'company_name': history.application.drive.company.company_name,
+                'job_title': history.application.drive.job_title,
+                'previous_status': history.previous_status,
+                'new_status': history.new_status,
+                'changed_at': history.changed_at.isoformat()
+            }
+            for history in application_histories
+        ]), 200
+    except Exception as e:
+        return jsonify({'message': f'Failed to fetch application history: {str(e)}'}), 500

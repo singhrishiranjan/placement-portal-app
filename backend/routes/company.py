@@ -1,5 +1,5 @@
 from flask import Blueprint, jsonify, request
-from models.models import db, CompanyProfile, PlacementDrive, Application, User
+from models.models import db, CompanyProfile, PlacementDrive, Application, User, ApplicationHistory
 from routes.auth import roles_required
 from flask_jwt_extended import jwt_required, get_jwt_identity
 from datetime import datetime, timezone
@@ -236,6 +236,7 @@ def update_application_status(drive_id, application_id):
         if not application:
             return jsonify({'message': 'Application not found'}), 404
         
+        previous_status = application.status
         data = request.get_json()
         new_status = data.get('status')
         
@@ -247,6 +248,13 @@ def update_application_status(drive_id, application_id):
             application.selected_at = datetime.now(timezone.utc)
         else:
             application.selected_at = None
+
+        db.session.add(ApplicationHistory(
+            student_id=application.student_id,
+            application_id=application.id,
+            previous_status=previous_status,
+            new_status=new_status
+        ))
         db.session.commit()
 
         return jsonify({'message': 'Application status updated successfully', 'status': application.status}), 200
