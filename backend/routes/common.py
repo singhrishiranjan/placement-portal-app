@@ -1,9 +1,8 @@
 from flask import Blueprint, jsonify
 
-# Create a Blueprint named 'api'. All routes registered to this blueprint will be prefixed with '/api'
 api_bp = Blueprint('api', __name__, url_prefix='/api')
 
 @api_bp.route('/status', methods=['GET'])
 def get_status():
-    return jsonify({"message": "Flask, Vue, and SQLite are successfully connected via Blueprints!"})
+    return jsonify({"message": "Flask and Vue are successfully connected!"})
 

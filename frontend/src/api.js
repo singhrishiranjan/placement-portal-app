@@ -5,6 +5,7 @@ const currentHost = window.location.hostname;
 const api = axios.create({
   baseURL: `http://${currentHost}:5000/api`,
   withCredentials: true,
+  timeout: 2000,
 });
 
 api.interceptors.request.use((config) => {

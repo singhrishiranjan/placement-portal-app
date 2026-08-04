@@ -20,6 +20,13 @@ import ApplicationDetailsCompany from '@/components/views/company/ApplicationDet
 import ApplicationHistory from '@/components/views/student/ApplicationHistory.vue'
 
 
+const getDashboardRoute = (role) => {
+  if (role === 'admin') return '/admin/dashboard'
+  if (role === 'company') return '/company/dashboard'
+  if (role === 'student') return '/student/dashboard'
+  return '/login'
+}
+
 const routes = [
     {
       path: '/',
@@ -128,19 +135,25 @@ const router = createRouter({
 
 // Basic Navigation Guard to protect dashboard routes
 router.beforeEach(async (to, from, next) => {
-
   const authStore = useAuthStore()
-  
-  if(!authStore.isAuthLoaded) {
+  const publicRoutes = ['login', 'register']
+
+  if (!authStore.isAuthLoaded && !publicRoutes.includes(to.name)) {
     await authStore.checkAuth()
   }
-  
+
   const isAuthenticated = authStore.isLoggedIn
   const userRole = authStore.user ? authStore.user.role : null
+
+  if ((to.name === 'login' || to.name === 'register') && isAuthenticated && userRole) {
+    next(getDashboardRoute(userRole))
+    return
+  }
+
   if (to.meta.requiresAuth && !isAuthenticated) {
     next('/login')
   } else if (to.meta.requiresAuth && to.meta.role && to.meta.role !== userRole) {
-    next('/login') 
+    next('/login')
   } else {
     next()
   }

@@ -1,17 +1,16 @@
 <script setup>
 import { ref } from 'vue'
-import axios from 'axios'
 import { useRouter } from 'vue-router'
+import api from '@/api'
 
-// Form state
-const role = ref('student') // Default to student
+const role = ref('student')
 const username = ref('')
 const password = ref('')
 const fullName = ref('')
 const enrollmentNo = ref('')
 const companyName = ref('')
 
-// UI state
+
 const isLoading = ref(false)
 const message = ref('')
 const isError = ref(false)
@@ -31,7 +30,7 @@ const handleRegister = async () => {
     }
 
     if (role.value === 'student') {
-      endpoint = 'http://localhost:5000/api/auth/student/register'
+      endpoint = '/auth/student/register'
       payload.full_name = fullName.value.trim()
       payload.enrollment_no = enrollmentNo.value.trim()
       if (!/^\d{6}$/.test(payload.enrollment_no)) {
@@ -41,17 +40,15 @@ const handleRegister = async () => {
         throw new Error('Full name cannot be empty.')
       }
     } else if (role.value === 'company') {
-      endpoint = 'http://localhost:5000/api/auth/company/register'
+      endpoint = '/auth/company/register'
       payload.company_name = companyName.value.trim()
       if (!payload.company_name) {
         throw new Error('Company name cannot be empty.')
       }
     }
 
-    // 2. Send the POST request to Flask
-    const response = await axios.post(endpoint, payload)
+    const response = await api.post(endpoint, payload)
     
-    // 3. Handle Success
     message.value = response.data.message
     
     username.value = ''
@@ -78,65 +75,129 @@ const handleRegister = async () => {
 </script>
 
 <template>
-<div>
-<h3>Register</h3>
+  <div class="bg-dark text-white min-vh-100 d-flex align-items-center justify-content-center p-3 p-md-5">
+    <div class="container-fluid px-3 px-md-5" style="max-width: 1300px;">
+      <div class="row align-items-center justify-content-between g-4">
+        
+        <div class="col-12 col-lg-7 text-center text-lg-start pe-lg-4">
+          <h1 class="brand-title fw-bold text-light mb-0">
+            CampusConnect
+          </h1>
+        </div>
 
-<!-- Success/Error Message Alert -->
-<div v-if="message">
-    {{ message }}
-</div>
+        <div class="col-12 col-lg-5 d-flex justify-content-center justify-content-lg-end">
+          <div class="card bg-white text-dark rounded-4 shadow-lg p-4 p-sm-5 w-100" style="max-width: 480px;">
+            <h3 class="text-center mb-4 text-secondary fs-4">Register</h3>
 
-<form @submit.prevent="handleRegister">
-    
-    <!-- Role Selection -->
-    <div>
-    <div>
-        <input type="radio" id="roleStudent" value="student" v-model="role">
-        <label for="roleStudent">Student</label>
-    </div>
-    <div>
-        <input type="radio" id="roleCompany" value="company" v-model="role">
-        <label for="roleCompany">Company</label>
-    </div>
-    </div>
+            <div v-if="message" class="alert" :class="isError ? 'alert-danger' : 'alert-success'" role="alert">
+              {{ message }}
+            </div>
 
-    <!-- Common Fields -->
-    <div>
-    <label for="username">Username</label>
-    <input type="text" id="username" v-model="username" required>
-    </div>
+            <form @submit.prevent="handleRegister">
+              <div class="mb-4">
+                <label class="form-label text-start d-block fw-medium">Select role</label>
+                <div class="d-flex gap-3">
+                  <div class="form-check">
+                    <input class="form-check-input" type="radio" id="roleStudent" value="student" v-model="role">
+                    <label class="form-check-label" for="roleStudent">Student</label>
+                  </div>
+                  <div class="form-check">
+                    <input class="form-check-input" type="radio" id="roleCompany" value="company" v-model="role">
+                    <label class="form-check-label" for="roleCompany">Company</label>
+                  </div>
+                </div>
+              </div>
 
-    <div>
-    <label for="password">Password</label>
-    <input type="password" id="password" v-model="password" required>
-    </div>
+              <div class="mb-3">
+                <label for="username" class="form-label text-start d-block fw-medium">Username</label>
+                <input
+                  type="text"
+                  class="form-control form-control-lg fs-6"
+                  id="username"
+                  v-model="username"
+                  placeholder="Enter a username"
+                  required
+                >
+              </div>
 
-    <!-- Conditional Field: Student -->
-    <div v-if="role === 'student'">
-    <label for="fullName">Full Name</label>
-    <input type="text" id="fullName" v-model="fullName" :required="role === 'student'">
-    </div>
+              <div class="mb-3">
+                <label for="password" class="form-label text-start d-block fw-medium">Password</label>
+                <input
+                  type="password"
+                  class="form-control form-control-lg fs-6"
+                  id="password"
+                  v-model="password"
+                  placeholder="Enter a password"
+                  required
+                >
+              </div>
 
-    <div v-if="role === 'student'">
-    <label for="enrollmentNo">Enrollment Number</label>
-    <input type="text" id="enrollmentNo" v-model="enrollmentNo" :required="role === 'student'" pattern="[0-9]{6}" minlength="6" maxlength="6" inputmode="numeric">
-    </div>
+              <div v-if="role === 'student'" class="mb-3">
+                <label for="fullName" class="form-label text-start d-block fw-medium">Full Name</label>
+                <input
+                  type="text"
+                  class="form-control form-control-lg fs-6"
+                  id="fullName"
+                  v-model="fullName"
+                  placeholder="Enter your full name"
+                  :required="role === 'student'"
+                >
+              </div>
 
-    <!-- Conditional Field: Company -->
-    <div v-if="role === 'company'">
-    <label for="companyName">Company Name</label>
-    <input type="text" id="companyName" v-model="companyName" :required="role === 'company'">
-    </div>
+              <div v-if="role === 'student'" class="mb-4">
+                <label for="enrollmentNo" class="form-label text-start d-block fw-medium">Enrollment Number</label>
+                <input
+                  type="text"
+                  class="form-control form-control-lg fs-6"
+                  id="enrollmentNo"
+                  v-model="enrollmentNo"
+                  placeholder="Enter 6-digit enrollment number"
+                  :required="role === 'student'"
+                  pattern="[0-9]{6}"
+                  minlength="6"
+                  maxlength="6"
+                  inputmode="numeric"
+                >
+              </div>
 
-    <div>
-    <button type="submit" :disabled="isLoading">
-        {{ isLoading ? 'Registering...' : 'Register' }}
-    </button>
-    </div>
-</form>
+              <div v-if="role === 'company'" class="mb-4">
+                <label for="companyName" class="form-label text-start d-block fw-medium">Company Name</label>
+                <input
+                  type="text"
+                  class="form-control form-control-lg fs-6"
+                  id="companyName"
+                  v-model="companyName"
+                  placeholder="Enter company name"
+                  :required="role === 'company'"
+                >
+              </div>
 
-<div>
-    <small>Already have an account? <router-link to="/login">Login here</router-link></small>
-</div>
-</div>
+              <div class="d-grid">
+                <button type="submit" class="btn btn-primary btn-lg fs-6 fw-semibold" :disabled="isLoading">
+                  <span v-if="isLoading" class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                  {{ isLoading ? 'Registering...' : 'Register' }}
+                </button>
+              </div>
+            </form>
+
+            <div class="text-center mt-3">
+              <small class="text-muted">
+                Already have an account?
+                <router-link to="/login" class="text-primary text-decoration-none fw-semibold">Login here</router-link>
+              </small>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
 </template>
+
+<style scoped>
+.brand-title {
+  font-size: clamp(2.5rem, 6.5vw, 5.5rem);
+  letter-spacing: -1.5px;
+  line-height: 1.05;
+}
+</style>
