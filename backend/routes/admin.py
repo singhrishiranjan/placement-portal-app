@@ -327,7 +327,7 @@ def get_applications():
         status = request.args.get("status")
         limit = request.args.get("limit", default=5, type=int)
 
-        valid_statuses = ['pending']
+        valid_statuses = ['applied', 'shortlisted', 'rejected', 'selected', 'waiting']
         if status and status not in valid_statuses:
             return jsonify({"message": "Invalid status provided."}), 400
 

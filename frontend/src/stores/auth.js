@@ -35,8 +35,9 @@ export const useAuthStore = defineStore('auth', {
     async logout() {
       try {
         await api.post('/auth/logout')
-        this.token = null
         this.user = null
+        this.isLoggedIn = false
+        this.isAuthLoaded = true
       } catch (error) {
         console.error('Logout failed:', error)
       }

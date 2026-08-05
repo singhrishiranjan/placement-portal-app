@@ -75,8 +75,8 @@ const handleRegister = async () => {
 </script>
 
 <template>
-  <div class="bg-dark text-white min-vh-100 d-flex align-items-center justify-content-center p-3 p-md-5">
-    <div class="container-fluid px-3 px-md-5" style="max-width: 1300px;">
+  <div class="register-page bg-dark text-white min-vh-100 d-flex align-items-center justify-content-center p-3 p-md-5">
+    <div class="register-container container-fluid px-3 px-md-5">
       <div class="row align-items-center justify-content-between g-4">
         
         <div class="col-12 col-lg-7 text-center text-lg-start pe-lg-4">
@@ -86,7 +86,7 @@ const handleRegister = async () => {
         </div>
 
         <div class="col-12 col-lg-5 d-flex justify-content-center justify-content-lg-end">
-          <div class="card bg-white text-dark rounded-4 shadow-lg p-4 p-sm-5 w-100" style="max-width: 480px;">
+          <div class="card register-card bg-white text-dark rounded-4 shadow-lg p-4 p-sm-5 w-100">
             <h3 class="text-center mb-4 text-secondary fs-4">Register</h3>
 
             <div v-if="message" class="alert" :class="isError ? 'alert-danger' : 'alert-success'" role="alert">
@@ -195,6 +195,14 @@ const handleRegister = async () => {
 </template>
 
 <style scoped>
+.register-container {
+  max-width: 1300px;
+}
+
+.register-card {
+  max-width: 480px;
+}
+
 .brand-title {
   font-size: clamp(2.5rem, 6.5vw, 5.5rem);
   letter-spacing: -1.5px;

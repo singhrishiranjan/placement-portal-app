@@ -11,8 +11,6 @@ const adminRemarks = ref('');
 const isUpdating = ref(false);
 
 const studentFields = [
-    { key: 'student_id', label: 'Student ID' },
-    { key: 'user_id', label: 'User ID' },
     { key: 'enrollment_no', label: 'Enrollment Number' },
     { key: 'username', label: 'Username' },
     { key: 'full_name', label: 'Full Name' },
@@ -20,8 +18,7 @@ const studentFields = [
     { key: 'cgpa', label: 'CGPA' },
     { key: 'graduation_year', label: 'Graduation Year' },
     { key: 'resume_file_path', label: 'Resume File Path' },
-    { key: 'status', label: 'Status' },
-    { key: 'admin_remarks', label: 'Admin Remarks' },
+    // Removed 'status' and 'admin_remarks' from here as they are handled explicitly in the UI
 ];
 
 const displayValue = (value) => {
@@ -29,6 +26,17 @@ const displayValue = (value) => {
         return 'Not set';
     }
     return value;
+};
+
+// Helper for status badge colors
+const getStatusBadgeClass = (status) => {
+    switch (status) {
+        case 'verified': return 'bg-success';
+        case 'pending': return 'bg-warning text-dark';
+        case 'revision_requested': return 'bg-info text-dark';
+        case 'blacklisted': return 'bg-danger';
+        default: return 'bg-secondary';
+    }
 };
 
 onMounted(async () => {
@@ -52,7 +60,7 @@ const updateStatus = async (newStatus) => {
         student.value.status = newStatus;
         student.value.admin_remarks = adminRemarks.value;
 
-        alert(`Status successfully updated to: ${newStatus}`);
+        // alert(`Status successfully updated to: ${newStatus}`);
     } catch (error) {
         console.error('Failed to update status:', error);
         alert('An error occurred while updating the status.');
@@ -63,45 +71,100 @@ const updateStatus = async (newStatus) => {
 </script>
 
 <template>
-    <div v-if="student">
-        <h1>Student Profile</h1>
-
-        <div v-for="field in studentFields" :key="field.key">
-            <p>
-                <strong>{{ field.label }}:</strong> {{ displayValue(student[field.key]) }}
-            </p>
+    <div class="dashboard-content p-4">
+        
+        <!-- Loading State -->
+        <div v-if="!student" class="d-flex justify-content-center align-items-center py-5">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
         </div>
 
-        <div>
-            <label for="remarks">Admin Remarks:</label>
-            <br>
-            <textarea id="remarks" v-model="adminRemarks" rows="4" cols="50" placeholder="Enter remarks for revision or blacklisting..."></textarea>
+        <!-- Main Content -->
+        <div v-else class="row g-4 max-w-4xl mx-auto">
+            
+            <div class="col-12">
+                <div class="card shadow bg-white border-0 border-start border-5 border-primary">
+                    
+                    <!-- Header -->
+                    <div class="card-header bg-primary-subtle text-primary-emphasis fw-bold border-bottom-0 d-flex flex-wrap justify-content-between align-items-center py-3">
+                        <span class="fs-5">Student Profile</span>
+                        <span :class="['badge fs-6', getStatusBadgeClass(student.status)]">
+                            {{ student.status.toUpperCase() }}
+                        </span>
+                    </div>
+
+                    <div class="card-body p-4">
+                        
+                        <!-- Student Information Grid -->
+                        <div class="row row-cols-1 row-cols-md-2 g-4 mb-5">
+                            <div v-for="field in studentFields" :key="field.key" class="col">
+                                <div class="text-muted small fw-semibold text-uppercase mb-1">{{ field.label }}</div>
+                                <div class="fw-bold text-dark fs-6">{{ displayValue(student[field.key]) }}</div>
+                            </div>
+                        </div>
+
+                        <hr class="text-muted mb-4">
+
+                        <!-- Admin Actions Section -->
+                        <h5 class="text-primary-emphasis mb-3">Admin Actions</h5>
+                        
+                        <div class="mb-4">
+                            <label for="remarks" class="form-label text-muted small fw-semibold text-uppercase">Admin Remarks</label>
+                            <textarea 
+                                id="remarks" 
+                                class="form-control" 
+                                v-model="adminRemarks" 
+                                rows="3" 
+                                placeholder="Enter remarks for revision or blacklisting..."
+                            ></textarea>
+                        </div>
+
+                        <!-- Action Buttons -->
+                        <div class="d-flex flex-column flex-md-row gap-3">
+                            <button
+                                class="btn btn-success px-4"
+                                :disabled="isUpdating || student.status === 'verified'"
+                                @click="updateStatus('verified')"
+                            >
+                                <span v-if="isUpdating && student.status !== 'verified'" class="spinner-border spinner-border-sm me-2"></span>
+                                Verify Student
+                            </button>
+
+                            <button
+                                class="btn btn-warning px-4"
+                                :disabled="isUpdating || student.status === 'revision_requested'"
+                                @click="updateStatus('revision_requested')"
+                            >
+                                Request Revision
+                            </button>
+
+                            <button
+                                class="btn btn-danger px-4 ms-md-auto"
+                                :disabled="isUpdating || student.status === 'blacklisted'"
+                                @click="updateStatus('blacklisted')"
+                            >
+                                Blacklist
+                            </button>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
         </div>
-
-        <br>
-
-        <button
-            :disabled="isUpdating || student.status === 'verified'"
-            @click="updateStatus('verified')"
-        >
-            Verify
-        </button>
-
-        <button
-            :disabled="isUpdating || student.status === 'revision_requested'"
-            @click="updateStatus('revision_requested')"
-        >
-            Request Revision
-        </button>
-
-        <button
-            :disabled="isUpdating || student.status === 'blacklisted'"
-            @click="updateStatus('blacklisted')"
-        >
-            Blacklist
-        </button>
-    </div>
-    <div v-else>
-        <p>Loading student profile...</p>
     </div>
 </template>
+
+<style scoped>
+.dashboard-content {
+    min-height: 100%;
+}
+.max-w-4xl {
+    max-width: 900px;
+}
+textarea.form-control:focus {
+    border-color: #0d6efd;
+    box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
+}
+</style>

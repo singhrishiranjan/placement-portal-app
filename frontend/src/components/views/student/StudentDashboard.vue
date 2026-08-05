@@ -22,8 +22,8 @@ const formatDate = (value) => {
 
 const logout = async () => {
     try {
-        authStore.logout();
-        router.push('/login');
+        await authStore.logout();
+        router.replace('/login');
     } catch (error) {
         console.error('Logout failed:', error);
     }
@@ -94,8 +94,13 @@ onMounted(() => {
         <p v-else-if="organisations.length === 0">No organisations available right now.</p>
         <ul v-else>
             <li v-for="organisation in organisations" :key="organisation.company_id">
-                <span>{{ organisation.company_name }} - Ongoing drives: {{ organisation.ongoing_drives_count }}</span>
-                <button @click="viewOrganisation(organisation.company_id)">View</button>
+                <div>
+                    <strong>{{ organisation.company_name }}</strong>
+                    <div>Ongoing drives: {{ organisation.ongoing_drives_count }} • Status: {{ organisation.status }}</div>
+                    <div>{{ organisation.hr_contact }}<span v-if="organisation.website"> • {{ organisation.website }}</span></div>
+                    <div v-if="organisation.email">{{ organisation.email }}</div>
+                    <button @click="viewOrganisation(organisation.company_id)">View</button>
+                </div>
             </li>
         </ul>
 
@@ -106,9 +111,10 @@ onMounted(() => {
         <ul v-else>
             <li v-for="application in appliedDrives" :key="application.application_id">
                 <div>
-                    <span>{{ application.company_name }}</span> -
+                    <strong>{{ application.company_name }}</strong> -
                     <span>{{ application.drive_title }}</span> -
-                    <span>Status: {{ application.application_status }}</span> -
+                    <span>Drive status: {{ application.drive_status }}</span> -
+                    <span>Application status: {{ application.application_status }}</span> -
                     <span>Applied: {{ formatDate(application.applied_on) }}</span>
                     <span v-if="application.selected_at"> - Selected: {{ formatDate(application.selected_at) }}</span>
                     <button @click="viewDrive(application.drive_id)">View</button>
@@ -123,6 +129,8 @@ onMounted(() => {
         <ul v-else>
             <li v-for="drive in recentDrives" :key="drive.drive_id">
                 {{ drive.company_name }} - {{ drive.job_title }} - Status: {{ drive.status }} - Deadline: {{ formatDate(drive.application_deadline) }}
+                <div v-if="drive.job_description">{{ drive.job_description }}</div>
+                <div v-if="drive.eligibility_criteria">Eligibility: {{ drive.eligibility_criteria }}</div>
                 <button @click="viewDrive(drive.drive_id)">View Details</button>
             </li>
         </ul>

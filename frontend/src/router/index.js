@@ -18,10 +18,12 @@ import DriveForm from '@/components/views/company/DriveForm.vue'
 import DriveProfileCompany from '@/components/views/company/DriveDetails.vue'
 import ApplicationDetailsCompany from '@/components/views/company/ApplicationDetails.vue'
 import ApplicationHistory from '@/components/views/student/ApplicationHistory.vue'
+import AdminBase from '@/components/views/admin/AdminBase.vue'
+import Report from '@/components/views/admin/Report.vue'
 
 
 const getDashboardRoute = (role) => {
-  if (role === 'admin') return '/admin/dashboard'
+  if (role === 'admin') return '/admin'
   if (role === 'company') return '/company/dashboard'
   if (role === 'student') return '/student/dashboard'
   return '/login'
@@ -44,10 +46,49 @@ const routes = [
     },
     // Role-based Dashboards
     {
-      path: '/admin/dashboard',
-      name: 'admin-dashboard',
-      component: AdminDashboard,
-      meta: { requiresAuth: true, role: 'admin' }
+      path: '/admin',
+      component: AdminBase,
+      meta: { requiresAuth: true, role: 'admin' },
+      redirect: '/admin/dashboard',
+      children: [
+        {
+          path: 'report',
+          name: 'admin-report',
+          component: Report,
+          meta: { requiresAuth: true, role: 'admin' }
+        },
+        {
+          path: 'dashboard',
+          name: 'admin-dashboard',
+          component: AdminDashboard,
+          meta: { requiresAuth: true, role: 'admin' }
+        },
+        {
+          path: 'StudentProfile/:user_id',
+          name: 'student-profile',
+          component: StudentProfile,
+          meta: { requiresAuth: true, role: 'admin' }
+        },
+        {
+          path: 'CompanyProfile/:user_id',
+          name: 'company-profile',
+          component: CompanyProfile,
+          meta: { requiresAuth: true, role: 'admin' }
+        },
+        {
+          path: 'DriveProfile/:drive_id',
+          name: 'drive-profile',
+          component: DriveDetailsAdmin,
+          meta: { requiresAuth: true, role: 'admin' }
+        },
+        {
+          path: '/admin/ApplicationProfile/:application_id',
+          name: 'application-profile',
+          component: ApplicationDetailsAdmin,
+          meta: { requiresAuth: true, role: 'admin' }
+        }
+      ] 
+
     },
     {
       path: '/company/dashboard',
@@ -73,30 +114,7 @@ const routes = [
       component: StudentDriveDetails,
       meta: { requiresAuth: true, role: 'student' }
     },
-    {
-      path: '/admin/StudentProfile/:user_id',
-      name: 'student-profile',
-      component: StudentProfile,
-      meta: { requiresAuth: true, role: 'admin' }
-    },
-    {
-      path: '/admin/CompanyProfile/:user_id',
-      name: 'company-profile',
-      component: CompanyProfile,
-      meta: { requiresAuth: true, role: 'admin' }
-    },
-    {
-      path: '/admin/DriveProfile/:drive_id',
-      name: 'drive-profile',
-      component: DriveDetailsAdmin,
-      meta: { requiresAuth: true, role: 'admin' }
-    },
-    {
-      path: '/admin/ApplicationProfile/:application_id',
-      name: 'application-profile',
-      component: ApplicationDetailsAdmin,
-      meta: { requiresAuth: true, role: 'admin' }
-    },
+    
     {
       path: '/Profile',
       name: 'user-profile',

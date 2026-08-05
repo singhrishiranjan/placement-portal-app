@@ -9,8 +9,8 @@ const router = useRouter()
 const authStore = useAuthStore()
 const logout = async () => {
     try {
-        authStore.logout();
-        router.push('/login');
+        await authStore.logout();
+        router.replace('/login');
     } catch (error) {
         console.error('Logout failed:', error);
     }
@@ -99,7 +99,13 @@ onMounted(() => {
         <div v-if="company && company.status === 'approved'">
             <ol>
                 <li v-for="drive in ongoingDrives" :key="drive.drive_id">
-                    {{ drive.job_title }}  <router-link :to="`/company/drive/${drive.drive_id}`"><button>View</button></router-link>
+                    <div>
+                        <strong>{{ drive.job_title }}</strong>
+                        <div>{{ drive.job_description }}</div>
+                        <div>Deadline: {{ drive.application_deadline }} • Status: {{ drive.status }}</div>
+                        <div v-if="drive.eligibility_criteria">Eligibility: {{ drive.eligibility_criteria }}</div>
+                        <router-link :to="`/company/drive/${drive.drive_id}`"><button>View</button></router-link>
+                    </div>
                 </li>
             </ol>
         </div>
@@ -110,7 +116,13 @@ onMounted(() => {
         <div v-if="company && company.status === 'approved'">
             <ol>
                 <li v-for="drive in pendingDrives" :key="drive.drive_id">
-                    {{ drive.job_title }}  <router-link :to="`/company/drive/${drive.drive_id}`"><button>View</button></router-link>
+                    <div>
+                        <strong>{{ drive.job_title }}</strong>
+                        <div>{{ drive.job_description }}</div>
+                        <div>Deadline: {{ drive.application_deadline }} • Status: {{ drive.status }}</div>
+                        <div v-if="drive.eligibility_criteria">Eligibility: {{ drive.eligibility_criteria }}</div>
+                        <router-link :to="`/company/drive/${drive.drive_id}`"><button>View</button></router-link>
+                    </div>
                 </li>
             </ol>
         </div>
@@ -121,7 +133,13 @@ onMounted(() => {
         <div v-if="company && company.status === 'approved'">
             <ol>
                 <li v-for="drive in completedDrives" :key="drive.drive_id">
-                    {{ drive.job_title }}<router-link :to="`/company/drive/${drive.drive_id}`"><button>View</button></router-link>
+                    <div>
+                        <strong>{{ drive.job_title }}</strong>
+                        <div>{{ drive.job_description }}</div>
+                        <div>Deadline: {{ drive.application_deadline }} • Status: {{ drive.status }}</div>
+                        <div v-if="drive.eligibility_criteria">Eligibility: {{ drive.eligibility_criteria }}</div>
+                        <router-link :to="`/company/drive/${drive.drive_id}`"><button>View</button></router-link>
+                    </div>
                 </li>
             </ol>
         </div>      

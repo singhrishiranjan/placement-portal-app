@@ -12,7 +12,7 @@ const authStore = useAuthStore()
 
 const redirectToDashboard = (role) => {
   if (role === 'admin') {
-    router.replace('/admin/dashboard')
+    router.replace('/admin')
   } else if (role === 'company') {
     router.replace('/company/dashboard')
   } else if (role === 'student') {
@@ -47,13 +47,12 @@ const handleLogin = async () => {
 </script>
 
 <template>
-  <div class="bg-dark text-white min-vh-100 d-flex flex-column justify-content-center align-items-center p-3">
-    
+  <div class="login-page bg-dark text-white min-vh-100 d-flex flex-column justify-content-center align-items-center p-3">
     <h1 class="brand-title fw-bold text-center text-light mt-n5 mb-4">
       CampusConnect
     </h1>
 
-    <div class="card bg-white text-dark rounded-4 shadow-lg p-4 p-sm-5 w-100" style="max-width: 420px;">
+    <div class="card login-card bg-white text-dark rounded-4 shadow-lg p-4 p-sm-5 w-100">
       <h3 class="text-center mb-4 text-secondary fs-4">Login</h3>
 
       <form @submit.prevent="handleLogin">
@@ -101,6 +100,10 @@ const handleLogin = async () => {
 </template>
 
 <style scoped>
+.login-card {
+  max-width: 420px;
+}
+
 .brand-title {
   font-size: clamp(2.5rem, 8vw, 5.5rem);
   letter-spacing: -1px;
