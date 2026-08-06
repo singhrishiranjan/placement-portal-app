@@ -10,23 +10,10 @@ const authStore = useAuthStore();
 const organisations = ref([]);
 const appliedDrives = ref([]);
 const recentDrives = ref([]);
-const isLoading = ref(false);
 
 const formatDate = (value) => {
-    if (!value) {
-        return 'N/A';
-    }
-
+    if (!value) return 'N/A';
     return new Date(value).toLocaleString();
-};
-
-const logout = async () => {
-    try {
-        await authStore.logout();
-        router.replace('/login');
-    } catch (error) {
-        console.error('Logout failed:', error);
-    }
 };
 
 const fetchOrganisations = async () => {
@@ -43,7 +30,7 @@ const fetchAppliedDrives = async () => {
         const response = await api.get('/student/applications');
         appliedDrives.value = response.data;
     } catch (error) {
-        console.error('Error fetching applied drives:', error);
+        console.error('Error fetching applications:', error);
     }
 };
 
@@ -64,75 +51,138 @@ const viewDrive = (driveId) => {
     router.push(`/student/drive/${driveId}`);
 };
 
-const fetchDashboard = async () => {
-    isLoading.value = true;
-    try {
-        await Promise.all([fetchOrganisations(), fetchAppliedDrives(), fetchRecentDrives()]);
-    } finally {
-        isLoading.value = false;
-    }
-};
-
 onMounted(() => {
-    fetchDashboard();
+    Promise.all([fetchOrganisations(), fetchAppliedDrives(), fetchRecentDrives()]);
 });
 
 </script>
 
 <template>
-    <div>
-        <h1>Student Dashboard</h1>
-        <button @click="logout">Logout</button>
-        <router-link to="/Profile"><button>Profile</button></router-link>
-        <!-- This button takes to a page where student can see their application history -->
-        <router-link :to = "`/student/application-history`"><button>History</button></router-link>
+    <div class="dashboard-content p-4">
+        <h2 class="fw-bold text-dark mb-4 fs-3">Student Dashboard</h2>
 
-        <h2>Recent Organisations</h2>
-        <p>Browse the latest approved organisations and their open drives.</p>
-
-        <p v-if="isLoading">Loading organisations and applications...</p>
-        <p v-else-if="organisations.length === 0">No organisations available right now.</p>
-        <ul v-else>
-            <li v-for="organisation in organisations" :key="organisation.company_id">
-                <div>
-                    <strong>{{ organisation.company_name }}</strong>
-                    <div>Ongoing drives: {{ organisation.ongoing_drives_count }} • Status: {{ organisation.status }}</div>
-                    <div>{{ organisation.hr_contact }}<span v-if="organisation.website"> • {{ organisation.website }}</span></div>
-                    <div v-if="organisation.email">{{ organisation.email }}</div>
-                    <button @click="viewOrganisation(organisation.company_id)">View</button>
+        <div class="row g-4">
+            
+            <!-- ===================== APPLIED DRIVES (PRIMARY/BLUE THEME) ===================== -->
+            <div class="col-12">
+                <div class="card shadow bg-white border-0 border-start border-5 border-info">
+                    <div class="card-header bg-info-subtle text-info-emphasis fw-bold border-bottom-0">
+                        Applied Drives
+                        <span class="badge bg-primary float-end" v-if="appliedDrives.length">{{ appliedDrives.length }}</span>
+                    </div>
+                    <ul class="list-group list-group-flush" v-if="appliedDrives.length">
+                        <li class="list-group-item d-flex flex-column flex-md-row justify-content-between align-items-start py-3" v-for="application in appliedDrives" :key="application.application_id">
+                            <div class="w-100 pe-md-3">
+                                <div class="fw-bold text-dark fs-6 mb-1">
+                                    {{ application.drive_title }}
+                                    <span class="text-muted fw-normal small">at {{ application.company_name }}</span>
+                                </div>
+                                <div class="d-flex flex-wrap align-items-center gap-2 small text-secondary mb-2">
+                                    <span class="badge bg-light text-dark border">Applied: {{ formatDate(application.applied_on) }}</span>
+                                    <span v-if="application.selected_at" class="text-light-emphasis">•</span>
+                                    <span v-if="application.selected_at" class="badge bg-light text-dark border">Selected: {{ formatDate(application.selected_at) }}</span>
+                                </div>
+                                <div class="small d-flex flex-wrap align-items-center gap-2">
+                                    <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle">App Status: {{ application.application_status }}</span>
+                                    <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle">Drive Status: {{ application.drive_status }}</span>
+                                </div>
+                            </div>
+                            <div class="mt-3 mt-md-0 align-self-stretch align-self-md-center flex-shrink-0">
+                                <div class="d-grid d-md-block text-decoration-none">
+                                    <button @click="viewDrive(application.drive_id)" class="btn btn-outline-info text-dark btn-sm px-4">View Details</button>
+                                </div>
+                            </div>
+                        </li>
+                    </ul>
+                    <div class="card-body text-muted small text-center" v-else>
+                        You have not applied to any drives yet.
+                    </div>
                 </div>
-            </li>
-        </ul>
+            </div>
 
-        <h2>Applied Drives</h2>
-        <p>See the current status of every drive you have applied to.</p>
+            <!-- ===================== RECENT DRIVES (INFO/CYAN THEME) ===================== -->
+            <div class="col-12">
+                <div class="card shadow bg-white border-0 border-start border-5 border-info">
+                    <div class="card-header bg-info-subtle text-info-emphasis fw-bold border-bottom-0">
+                        Recent Drives
+                    </div>
+                    <ul class="list-group list-group-flush" v-if="recentDrives.length">
+                        <li class="list-group-item d-flex flex-column flex-md-row justify-content-between align-items-start py-3" v-for="drive in recentDrives" :key="drive.drive_id">
+                            <div class="w-100 pe-md-3">
+                                <div class="fw-bold text-dark fs-6 mb-1">
+                                    {{ drive.job_title }}
+                                    <span class="text-muted fw-normal small">at {{ drive.company_name }}</span>
+                                </div>
+                                
+                                <div class="d-flex flex-column gap-1 small text-secondary mb-2" v-if="drive.job_description || drive.eligibility_criteria">
+                                    <span v-if="drive.job_description" class="text-truncate d-inline-block" style="max-width: 100%;"><strong>Desc:</strong> {{ drive.job_description }}</span>
+                                    <span v-if="drive.eligibility_criteria"><strong>Eligibility:</strong> {{ drive.eligibility_criteria }}</span>
+                                </div>
 
-        <p v-if="!isLoading && appliedDrives.length === 0">You have not applied to any drives yet.</p>
-        <ul v-else>
-            <li v-for="application in appliedDrives" :key="application.application_id">
-                <div>
-                    <strong>{{ application.company_name }}</strong> -
-                    <span>{{ application.drive_title }}</span> -
-                    <span>Drive status: {{ application.drive_status }}</span> -
-                    <span>Application status: {{ application.application_status }}</span> -
-                    <span>Applied: {{ formatDate(application.applied_on) }}</span>
-                    <span v-if="application.selected_at"> - Selected: {{ formatDate(application.selected_at) }}</span>
-                    <button @click="viewDrive(application.drive_id)">View</button>
+                                <div class="d-flex flex-wrap align-items-center gap-2 small text-secondary mb-2">
+                                    <span class="badge bg-light text-dark border">Deadline: {{ formatDate(drive.application_deadline) }}</span>
+                                </div>
+                                <div class="small d-flex flex-wrap align-items-center gap-2">
+                                    <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle">Status: {{ drive.status }}</span>
+                                </div>
+                            </div>
+                            <div class="mt-3 mt-md-0 align-self-stretch align-self-md-center flex-shrink-0">
+                                <div class="d-grid d-md-block text-decoration-none">
+                                    <button @click="viewDrive(drive.drive_id)" class="btn btn-outline-info text-dark btn-sm px-4">View Details</button>
+                                </div>
+                            </div>
+                        </li>
+                    </ul>
+                    <div class="card-body text-muted small text-center" v-else>
+                        No recent drives available right now.
+                    </div>
                 </div>
-            </li>
-        </ul>
+            </div>
 
-        <h2>Recent Drives</h2>
-        <p>Browse the 5 most recent placement drives.</p>
+            <!-- ===================== RECENT ORGANISATIONS (SUCCESS/GREEN THEME) ===================== -->
+            <div class="col-12">
+                <div class="card shadow bg-white border-0 border-start border-5 border-success">
+                    <div class="card-header bg-success-subtle text-success-emphasis fw-bold border-bottom-0">
+                        Recent Organisations
+                    </div>
+                    <ul class="list-group list-group-flush" v-if="organisations.length">
+                        <li class="list-group-item d-flex flex-column flex-md-row justify-content-between align-items-start py-3" v-for="organisation in organisations" :key="organisation.company_id">
+                            <div class="w-100 pe-md-3">
+                                <div class="fw-bold text-dark fs-6 mb-1">
+                                    {{ organisation.company_name }}
+                                </div>
+                                <div class="d-flex flex-wrap align-items-center gap-2 small text-secondary mb-2">
+                                    <span v-if="organisation.hr_contact" class="badge bg-light text-dark border">HR: {{ organisation.hr_contact }}</span>
+                                    <span v-if="organisation.email && organisation.hr_contact" class="text-light-emphasis">•</span>
+                                    <span v-if="organisation.email"><i class="bi bi-envelope"></i> {{ organisation.email }}</span>
+                                    <span v-if="organisation.website" class="text-light-emphasis">•</span>
+                                    <a v-if="organisation.website" :href="organisation.website" target="_blank" class="text-decoration-none">{{ organisation.website }}</a>
+                                </div>
+                                <div class="small d-flex flex-wrap align-items-center gap-2">
+                                    <span class="badge bg-success-subtle text-success border border-success-subtle">Ongoing Drives: {{ organisation.ongoing_drives_count }}</span>
+                                </div>
+                            </div>
+                            <div class="mt-3 mt-md-0 align-self-stretch align-self-md-center flex-shrink-0">
+                                <div class="d-grid d-md-block text-decoration-none">
+                                    <button @click="viewOrganisation(organisation.company_id)" class="btn btn-outline-success btn-sm px-4">View Organisation</button>
+                                </div>
+                            </div>
+                        </li>
+                    </ul>
+                    <div class="card-body text-muted small text-center" v-else>
+                        No organisations available right now.
+                    </div>
+                </div>
+            </div>
 
-        <p v-if="!isLoading && recentDrives.length === 0">No recent drives available right now.</p>
-        <ul v-else>
-            <li v-for="drive in recentDrives" :key="drive.drive_id">
-                {{ drive.company_name }} - {{ drive.job_title }} - Status: {{ drive.status }} - Deadline: {{ formatDate(drive.application_deadline) }}
-                <div v-if="drive.job_description">{{ drive.job_description }}</div>
-                <div v-if="drive.eligibility_criteria">Eligibility: {{ drive.eligibility_criteria }}</div>
-                <button @click="viewDrive(drive.drive_id)">View Details</button>
-            </li>
-        </ul>
+        </div>
     </div>
 </template>
+
+<style scoped>
+.dashboard-content {
+    min-height: 100%;
+}
+</style>
+```eof
+

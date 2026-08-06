@@ -15,8 +15,28 @@ def get_drives():
         student = StudentProfile.query.filter_by(user_id=student_user_id).first()
         if not student:
             return jsonify({'error': 'Student profile not found'}), 404
-        # use descending order to show recent drives first
-        query = PlacementDrive.query.filter(PlacementDrive.status != 'pending').order_by(PlacementDrive.id.desc()).limit(5).all()
+
+        query = PlacementDrive.query.filter(PlacementDrive.status != 'pending')
+
+        job_title = request.args.get('job_title')
+        if job_title:
+            query = query.filter(PlacementDrive.job_title.ilike(f"%{job_title}%"))
+
+        company_name = request.args.get('company_name')
+        if company_name:
+            matching_company_ids = db.session.query(CompanyProfile.id).filter(
+                CompanyProfile.company_name.ilike(f"%{company_name}%")
+            )
+            query = query.filter(PlacementDrive.company_id.in_(matching_company_ids))
+
+        count = request.args.get('count', default=5, type=int)
+
+        query = query.order_by(PlacementDrive.id.desc())
+        if count is not None:
+            query = query.limit(count)
+
+        drives = query.all()
+
         return jsonify([{
             'drive_id': drive.id,
             'company_id': drive.company_id,
@@ -27,7 +47,7 @@ def get_drives():
             'eligibility_criteria': drive.eligibility_criteria,
             'application_deadline': drive.application_deadline.isoformat(),
             'status': drive.status
-        } for drive in query]), 200
+        } for drive in drives]), 200
     except Exception as e:
         return jsonify({'message': f'Failed to fetch drives: {str(e)}'}), 500  
 
@@ -42,7 +62,18 @@ def get_organisations():
             return jsonify({'message': 'Student profile not found'}), 404
 
         count = request.args.get('count', default=5, type=int)
-        organisations = CompanyProfile.query.filter_by(status='approved').order_by(CompanyProfile.id.desc()).limit(count).all()
+        company_name = request.args.get('company_name')
+
+        query = CompanyProfile.query.filter_by(status='approved')
+        if company_name:
+            query = query.filter(CompanyProfile.company_name.ilike(f"%{company_name}%"))
+
+        if count is not None:
+            query = query.order_by(CompanyProfile.id.desc()).limit(count)
+        else:
+            query = query.order_by(CompanyProfile.id.desc())
+
+        organisations = query.all()
 
         return jsonify([
             {

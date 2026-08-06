@@ -9,8 +9,8 @@ import CompanyDashboard from '@/components/views/company/CompanyDashboard.vue'
 import StudentDashboard from '@/components/views/student/StudentDashboard.vue'
 import OrganisationDetails from '@/components/views/student/OrganisationDetails.vue'
 import StudentDriveDetails from '@/components/views/student/DriveDetails.vue'
-import StudentProfile from '@/components/views/admin/StudentProfile.vue'
-import CompanyProfile from '@/components/views/admin/CompanyProfile.vue'
+import AdminStudentProfile from '@/components/views/admin/StudentProfile.vue'
+import AdminCompanyProfile from '@/components/views/admin/CompanyProfile.vue'
 import DriveDetailsAdmin from '@/components/views/admin/DriveDetails.vue'
 import ApplicationDetailsAdmin from '@/components/views/admin/ApplicationDetails.vue'
 import UserProfile from '@/components/views/UserProfile.vue'
@@ -20,6 +20,8 @@ import ApplicationDetailsCompany from '@/components/views/company/ApplicationDet
 import ApplicationHistory from '@/components/views/student/ApplicationHistory.vue'
 import AdminBase from '@/components/views/admin/AdminBase.vue'
 import Report from '@/components/views/admin/Report.vue'
+import StudentBase from '@/components/views/student/StudentBase.vue'
+import StudentProfile from '@/components/views/student/StudentProfile.vue'
 
 
 const getDashboardRoute = (role) => {
@@ -65,14 +67,14 @@ const routes = [
         },
         {
           path: 'StudentProfile/:user_id',
-          name: 'student-profile',
-          component: StudentProfile,
+          name: 'admin-student-profile',
+          component: AdminStudentProfile,
           meta: { requiresAuth: true, role: 'admin' }
         },
         {
           path: 'CompanyProfile/:user_id',
           name: 'company-profile',
-          component: CompanyProfile,
+          component: AdminCompanyProfile,
           meta: { requiresAuth: true, role: 'admin' }
         },
         {
@@ -90,30 +92,55 @@ const routes = [
       ] 
 
     },
+
+    {
+      path: '/student',
+      component: StudentBase,
+      meta: { requiresAuth: true, role: 'student' },
+      redirect: '/student/dashboard',
+      children: [
+          {
+            path: 'dashboard',
+            name: 'student-dashboard',
+            component: StudentDashboard,
+            meta: { requiresAuth: true, role: 'student' }
+          },
+          {
+            path: 'organisation/:company_id',
+            name: 'student-organisation-details',
+            component: OrganisationDetails,
+            meta: { requiresAuth: true, role: 'student' }
+          },
+          {
+            path: 'drive/:drive_id',
+            name: 'student-drive-details',
+            component: StudentDriveDetails,
+            meta: { requiresAuth: true, role: 'student' }
+          },
+          {
+            path: 'application-history',
+            name: 'application-history',
+            component: ApplicationHistory,
+            meta: { requiresAuth: true, role: 'student' }
+          },
+          {
+            path: 'Profile',
+            name: 'student-profile',
+            component: StudentProfile,
+            meta: { requiresAuth: true, role: 'student' }
+          }
+
+      ]
+    },
+
     {
       path: '/company/dashboard',
       name: 'company-dashboard',
       component: CompanyDashboard,
       meta: { requiresAuth: true, role: 'company' }
     },
-    {
-      path: '/student/dashboard',
-      name: 'student-dashboard',
-      component: StudentDashboard,
-      meta: { requiresAuth: true, role: 'student' }
-    },
-    {
-      path: '/student/organisation/:company_id',
-      name: 'student-organisation-details',
-      component: OrganisationDetails,
-      meta: { requiresAuth: true, role: 'student' }
-    },
-    {
-      path: '/student/drive/:drive_id',
-      name: 'student-drive-details',
-      component: StudentDriveDetails,
-      meta: { requiresAuth: true, role: 'student' }
-    },
+    
+    
     
     {
       path: '/Profile',
@@ -139,12 +166,7 @@ const routes = [
       component: ApplicationDetailsCompany,
       meta: { requiresAuth: true, role: 'company' }
     },
-    {
-      path: '/student/application-history',
-      name: 'application-history',
-      component: ApplicationHistory,
-      meta: { requiresAuth: true, role: 'student' }
-    }
+    
 ]
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
