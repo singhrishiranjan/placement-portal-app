@@ -1,7 +1,18 @@
-from flask import Blueprint, jsonify, request
+from celery.result import AsyncResult
+from flask import Blueprint, jsonify, request, send_from_directory, current_app
 from routes.auth import roles_required
 from models.models import db, PlacementDrive, Application, ApplicationHistory, StudentProfile, CompanyProfile, User
 from flask_jwt_extended import jwt_required, get_jwt_identity
+
+
+def _student_export_directory():
+    import os
+
+    return os.path.join(os.path.dirname(os.path.dirname(__file__)), 'uploads', 'exports')
+
+
+def _get_celery_app():
+    return current_app.extensions.get('celery')
 
 # Prefix all routes here with /api/student
 student_bp = Blueprint('student', __name__, url_prefix='/api/student')
@@ -338,3 +349,78 @@ def get_application_history():
         ]), 200
     except Exception as e:
         return jsonify({'message': f'Failed to fetch application history: {str(e)}'}), 500
+
+
+@student_bp.route('/application-history/export', methods=['POST'])
+@roles_required('student')
+def export_application_history():
+    try:
+        student_user_id = get_jwt_identity()
+        celery_app = _get_celery_app()
+        if celery_app is None:
+            return jsonify({'message': 'Celery is not configured'}), 500
+
+        task = celery_app.send_task('services.tasks.export_student_application_history', args=[student_user_id])
+        return jsonify({
+            'message': 'Application history export started',
+            'task_id': task.id,
+            'status_url': f'/student/application-history/export/{task.id}',
+            'download_url': f'/student/application-history/export/{task.id}/download',
+        }), 202
+    except Exception as e:
+        return jsonify({'message': f'Failed to start export: {str(e)}'}), 500
+
+
+@student_bp.route('/application-history/export/<task_id>', methods=['GET'])
+@roles_required('student')
+def get_application_history_export_status(task_id):
+    try:
+        celery_app = _get_celery_app()
+        if celery_app is None:
+            return jsonify({'message': 'Celery is not configured'}), 500
+
+        async_result = AsyncResult(task_id, app=celery_app)
+        payload = {'task_id': task_id, 'state': async_result.state}
+
+        if async_result.state == 'SUCCESS':
+            result = async_result.result or {}
+            payload.update({
+                'ready': True,
+                'filename': result.get('filename'),
+                'row_count': result.get('row_count', 0),
+                'download_url': f'/student/application-history/export/{task_id}/download',
+            })
+        elif async_result.state == 'FAILURE':
+            payload.update({
+                'ready': False,
+                'error': str(async_result.result),
+            })
+        else:
+            payload['ready'] = False
+
+        return jsonify(payload), 200
+    except Exception as e:
+        return jsonify({'message': f'Failed to fetch export status: {str(e)}'}), 500
+
+
+@student_bp.route('/application-history/export/<task_id>/download', methods=['GET'])
+@roles_required('student')
+def download_application_history_export(task_id):
+    try:
+        celery_app = _get_celery_app()
+        if celery_app is None:
+            return jsonify({'message': 'Celery is not configured'}), 500
+
+        async_result = AsyncResult(task_id, app=celery_app)
+        if async_result.state != 'SUCCESS':
+            return jsonify({'message': 'Export is not ready yet'}), 409
+
+        result = async_result.result or {}
+        filename = result.get('filename')
+        if not filename:
+            return jsonify({'message': 'Export file not found'}), 404
+
+        export_dir = _student_export_directory()
+        return send_from_directory(export_dir, filename, as_attachment=True, download_name=filename)
+    except Exception as e:
+        return jsonify({'message': f'Failed to download export: {str(e)}'}), 500

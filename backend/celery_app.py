@@ -50,4 +50,11 @@ def make_celery(app):
         with app.app_context():
             return send_deadline_reminders_sync(reference_time)
 
+    @celery.task(name='services.tasks.export_student_application_history', bind=True)
+    def export_student_application_history(self, student_user_id: int):
+        from services.tasks import export_student_application_history_sync
+
+        with app.app_context():
+            return export_student_application_history_sync(student_user_id, self.request.id)
+
     return celery

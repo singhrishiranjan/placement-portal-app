@@ -67,6 +67,38 @@ def generate_monthly_csv(start_dt=None, end_dt=None):
     return output.getvalue().encode('utf-8'), fname
 
 
+def generate_student_application_history_csv(student, histories):
+    output = io.StringIO()
+    writer = csv.writer(output)
+    writer.writerow([
+        'student_id',
+        'company_name',
+        'drive_title',
+        'application_status',
+        'previous_status',
+        'new_status',
+        'applied_on',
+        'status_changed_at',
+    ])
+
+    for history in histories:
+        application = history.application
+        drive = application.drive if application else None
+        writer.writerow([
+            student.id,
+            drive.company.company_name if drive and drive.company else 'Unknown Company',
+            drive.job_title if drive else 'N/A',
+            application.status if application else history.new_status,
+            history.previous_status or '',
+            history.new_status,
+            application.applied_on.isoformat() if application and application.applied_on else '',
+            history.changed_at.isoformat() if history.changed_at else '',
+        ])
+
+    filename = f'application_history_{student.enrollment_no}_{datetime.now(timezone.utc).date().isoformat()}.csv'
+    return output.getvalue().encode('utf-8'), filename
+
+
 def send_email(to_address: str, subject: str, body: str, attachment_bytes: bytes | None = None, filename='report.csv'):
     smtp_host = '127.0.0.1'
     smtp_port = 1025

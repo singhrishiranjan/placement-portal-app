@@ -1,10 +1,11 @@
 from datetime import datetime, timedelta
+import os
 
 from sqlalchemy.orm import selectinload
 
-from models.models import PlacementDrive, User
+from models.models import Application, ApplicationHistory, PlacementDrive, StudentProfile, User
 
-from services.reporting import generate_monthly_csv, send_email
+from services.reporting import generate_monthly_csv, generate_student_application_history_csv, send_email
 
 
 def _parse_iso_datetime(value):
@@ -125,3 +126,41 @@ def send_monthly_report_sync(start_iso: str | None = None, end_iso: str | None =
     if send_email(admin.email, subject, body, attachment_bytes=csv_bytes, filename=fname):
         return 'sent'
     return 'smtp-unavailable'
+
+
+def export_student_application_history_sync(student_user_id: int, export_token: str | None = None):
+    from app import app
+
+    with app.app_context():
+        student = StudentProfile.query.filter_by(user_id=student_user_id).first()
+        if not student:
+            return {'status': 'failed', 'message': 'Student profile not found'}
+
+        histories = (
+            ApplicationHistory.query.filter_by(student_id=student.id)
+            .options(
+                selectinload(ApplicationHistory.application).selectinload(Application.drive).selectinload(PlacementDrive.company)
+            )
+            .order_by(ApplicationHistory.changed_at.desc())
+            .all()
+        )
+
+        csv_bytes, filename = generate_student_application_history_csv(student, histories)
+        export_dir = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'uploads', 'exports')
+        os.makedirs(export_dir, exist_ok=True)
+
+        if export_token:
+            safe_name = f'application_history_{student.id}_{export_token}.csv'
+        else:
+            safe_name = filename
+
+        file_path = os.path.join(export_dir, safe_name)
+        with open(file_path, 'wb') as export_file:
+            export_file.write(csv_bytes)
+
+        return {
+            'status': 'ready',
+            'filename': safe_name,
+            'file_path': file_path,
+            'row_count': len(histories),
+        }

@@ -2,7 +2,7 @@
 
 import { useRouter } from 'vue-router';
 import { useAuthStore } from '@/stores/auth';
-import { onMounted, ref } from 'vue';
+import { onMounted, ref, computed } from 'vue';
 import api from '@/api';
 
 const router = useRouter();
@@ -10,6 +10,14 @@ const authStore = useAuthStore();
 const organisations = ref([]);
 const appliedDrives = ref([]);
 const recentDrives = ref([]);
+
+const totalApplied = computed(() => appliedDrives.value.length);
+const shortlistedCount = computed(() => {
+    return appliedDrives.value.filter(a => {
+        const status = (a.application_status || '').toString().toLowerCase();
+        return status.includes('shortlist') || status === 'shortlisted';
+    }).length;
+});
 
 const formatDate = (value) => {
     if (!value) return 'N/A';
@@ -66,9 +74,12 @@ onMounted(() => {
             <!-- ===================== APPLIED DRIVES (PRIMARY/BLUE THEME) ===================== -->
             <div class="col-12">
                 <div class="card shadow bg-white border-0 border-start border-5 border-info">
-                    <div class="card-header bg-info-subtle text-info-emphasis fw-bold border-bottom-0">
-                        Applied Drives
-                        <span class="badge bg-primary float-end" v-if="appliedDrives.length">{{ appliedDrives.length }}</span>
+                    <div class="card-header bg-info-subtle text-info-emphasis fw-bold border-bottom-0 d-flex justify-content-between align-items-center flex-wrap">
+                        <div>Applied Drives</div>
+                        <div class="d-flex gap-2 align-items-center">
+                            <span class="badge bg-primary" v-if="totalApplied">Applied: {{ totalApplied }}</span>
+                            <span class="badge bg-success" v-if="shortlistedCount">Shortlisted: {{ shortlistedCount }}</span>
+                        </div>
                     </div>
                     <ul class="list-group list-group-flush" v-if="appliedDrives.length">
                         <li class="list-group-item d-flex flex-column flex-md-row justify-content-between align-items-start py-3" v-for="application in appliedDrives" :key="application.application_id">
