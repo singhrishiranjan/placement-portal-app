@@ -13,7 +13,6 @@ import AdminStudentProfile from '@/components/views/admin/StudentProfile.vue'
 import AdminCompanyProfile from '@/components/views/admin/CompanyProfile.vue'
 import DriveDetailsAdmin from '@/components/views/admin/DriveDetails.vue'
 import ApplicationDetailsAdmin from '@/components/views/admin/ApplicationDetails.vue'
-import UserProfile from '@/components/views/UserProfile.vue'
 import DriveForm from '@/components/views/company/DriveForm.vue'
 import DriveProfileCompany from '@/components/views/company/DriveDetails.vue'
 import ApplicationDetailsCompany from '@/components/views/company/ApplicationDetails.vue'
@@ -22,6 +21,8 @@ import AdminBase from '@/components/views/admin/AdminBase.vue'
 import Report from '@/components/views/admin/Report.vue'
 import StudentBase from '@/components/views/student/StudentBase.vue'
 import StudentProfile from '@/components/views/student/StudentProfile.vue'
+import CompanyBase from '@/components/views/company/CompanyBase.vue'
+import CompanyProfile from '@/components/views/company/CompanyProfile.vue'
 
 
 const getDashboardRoute = (role) => {
@@ -73,7 +74,7 @@ const routes = [
         },
         {
           path: 'CompanyProfile/:user_id',
-          name: 'company-profile',
+          name: 'admin-company-profile',
           component: AdminCompanyProfile,
           meta: { requiresAuth: true, role: 'admin' }
         },
@@ -132,40 +133,48 @@ const routes = [
 
       ]
     },
+    {
+      path: '/company',
+      name: 'company',
+      component: CompanyBase, 
+      meta: { requiresAuth: true, role: 'company' },  
+      redirect: '/company/dashboard',
+      children: [
+        {
+          path: 'dashboard',
+          name: 'company-dashboard',
+          component: CompanyDashboard,
+          meta: { requiresAuth: true, role: 'company' }
+        },
+        
+        {
+          path: 'Profile',
+          name: 'company-profile',
+          component: CompanyProfile,
+          meta: { requiresAuth: true, role: 'company' }
+        },
+        {
+          path: 'createDrive',
+          name: 'drive-form',
+          component: DriveForm,
+          meta: { requiresAuth: true, role: 'company' }
+        },
+        {
+          path: 'drive/:drive_id',
+          name: 'drive-profile-company',
+          component: DriveProfileCompany,
+          meta: { requiresAuth: true, role: 'company' }
+        },
+        {
+          path: 'drive/:drive_id/application',
+          name: 'application-profile-company',
+          component: ApplicationDetailsCompany,
+          meta: { requiresAuth: true, role: 'company' }
+        },
+      ]
+    }
 
-    {
-      path: '/company/dashboard',
-      name: 'company-dashboard',
-      component: CompanyDashboard,
-      meta: { requiresAuth: true, role: 'company' }
-    },
     
-    
-    
-    {
-      path: '/Profile',
-      name: 'user-profile',
-      component: UserProfile,
-      meta: { requiresAuth: true }
-    },
-    {
-      path: '/company/createDrive',
-      name: 'drive-form',
-      component: DriveForm,
-      meta: { requiresAuth: true, role: 'company' }
-    },
-    {
-      path: '/company/drive/:drive_id',
-      name: 'drive-profile-company',
-      component: DriveProfileCompany,
-      meta: { requiresAuth: true, role: 'company' }
-    },
-    {
-      path: '/company/drive/:drive_id/application',
-      name: 'application-profile-company',
-      component: ApplicationDetailsCompany,
-      meta: { requiresAuth: true, role: 'company' }
-    },
     
 ]
 const router = createRouter({

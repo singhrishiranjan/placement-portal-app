@@ -1,5 +1,5 @@
 from flask import Blueprint, jsonify, request
-from models.models import db, CompanyProfile, PlacementDrive, Application, User, ApplicationHistory
+from models.models import db, CompanyProfile, PlacementDrive, Application, User, ApplicationHistory, StudentProfile
 from routes.auth import roles_required
 from flask_jwt_extended import jwt_required, get_jwt_identity
 from datetime import datetime, timezone
@@ -7,6 +7,40 @@ from datetime import datetime, timezone
 
 company_bp = Blueprint('company', __name__, url_prefix='/api/company')
 
+
+
+@company_bp.route('/students', methods=['GET'])
+@roles_required('company')
+def get_students():
+    try:
+        student_id = request.args.get("user_id", type=int)
+        if not student_id:
+            return jsonify({"message": "user_id query parameter is required"}), 400
+
+        student = StudentProfile.query.filter_by(user_id=student_id).first()
+        if not student:
+            return jsonify({"message": "Student not found"}), 404
+
+        return jsonify({
+            "student_id": student.id,
+            "user_id": student.user_id,
+            "enrollment_no": student.enrollment_no,
+            "username": student.user.username,
+            "full_name": student.full_name,
+            "department": student.department,
+            "cgpa": student.cgpa,
+            "graduation_year": student.graduation_year,
+            "resume_file_path": student.resume_file_path,
+            "status": student.status,
+            "email": student.user.email,
+            "admin_remarks": student.admin_remarks,
+        }), 200
+
+    except Exception as e:
+        return jsonify({
+            "message": "An error occurred while fetching the student profile",
+            "error": str(e),
+        }), 500
 
 
 @company_bp.route('/details', methods=['GET'])
@@ -182,6 +216,7 @@ def get_drive_applications(drive_id):
             application_data = {
                 'application_id': application.id,
                 'drive_id': application.drive_id,
+                'student_id': application.student.id,
                 'student_user_id': application.student.user_id,
                 'student_enrollment_no': application.student.enrollment_no,
                 'student_full_name': application.student.full_name,
@@ -199,6 +234,7 @@ def get_drive_applications(drive_id):
             {
                 'application_id': application.id,
                 'drive_id': application.drive_id,
+                'student_id': application.student.id,
                 'student_user_id': application.student.user_id,
                 'student_enrollment_no': application.student.enrollment_no,
                 'student_full_name': application.student.full_name,

@@ -225,8 +225,8 @@ onMounted(() => {
                                 </div>
                             </div>
                             <div class="mt-3 mt-md-0 align-self-stretch align-self-md-center flex-shrink-0">
-                                <router-link :to="`/admin/CompanyProfile/${company.user_id}`" class="d-grid d-md-block text-decoration-none">
-                                    <button class="btn btn-success btn-sm px-4">Approve</button>
+                                <router-link :to="`/admin/CompanyProfile/${company.user_id}`" class="btn btn-success btn-sm px-4 d-inline-flex align-items-center justify-content-center">
+                                    Approve
                                 </router-link>
                             </div>
                         </li>

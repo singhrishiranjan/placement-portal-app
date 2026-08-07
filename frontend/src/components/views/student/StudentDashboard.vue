@@ -67,7 +67,6 @@ onMounted(() => {
 
 <template>
     <div class="dashboard-content p-4">
-        <h2 class="fw-bold text-dark mb-4 fs-3">Student Dashboard</h2>
 
         <div class="row g-4">
             

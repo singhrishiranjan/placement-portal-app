@@ -1,22 +1,22 @@
 <script setup>
-import { ref, onMounted } from 'vue';
+import { ref, onMounted, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import api from '@/api';
 
 const route = useRoute();
-const companyUserId = route.params.user_id;
+const companyUserId = ref(route.params.user_id);
 
 const company = ref(null);
-
 const adminRemarks = ref('');
 const isUpdating = ref(false);
+const isLoading = ref(true);
+const errorMessage = ref('');
 
 const companyFields = [
     { key: 'username', label: 'Username' },
     { key: 'company_name', label: 'Company Name' },
     { key: 'hr_contact', label: 'HR Contact' },
-    { key: 'website', label: 'Website' },
-    // Removed 'status' and 'admin_remarks' as they are handled in the custom UI below
+    { key: 'website', label: 'Website' }
 ];
 
 const displayValue = (value) => {
@@ -37,28 +37,53 @@ const getStatusBadgeClass = (status) => {
     }
 };
 
-onMounted(async () => {
+const loadCompanyProfile = async () => {
+    isLoading.value = true;
+    errorMessage.value = '';
+    company.value = null;
+
     try {
-        const response = await api.get(`/admin/companies?user_id=${companyUserId}`);
-        company.value = response.data;
-        adminRemarks.value = company.value.admin_remarks || '';
+        const response = await api.get(`/admin/companies?user_id=${companyUserId.value}`);
+
+        if (response?.data && typeof response.data === 'object' && !Array.isArray(response.data)) {
+            company.value = response.data;
+            adminRemarks.value = company.value.admin_remarks || '';
+        } else {
+            throw new Error('Unexpected company profile response format.');
+        }
     } catch (error) {
         console.error('Failed to fetch company profile:', error);
+        errorMessage.value = error?.response?.data?.message || 'Failed to load company profile.';
+    } finally {
+        isLoading.value = false;
     }
+};
+
+onMounted(() => {
+    companyUserId.value = route.params.user_id;
+    loadCompanyProfile();
 });
 
+watch(
+    () => route.params.user_id,
+    (newUserId) => {
+        companyUserId.value = newUserId;
+        loadCompanyProfile();
+    }
+);
+
 const updateStatus = async (newStatus) => {
+    if (!company.value) return;
+
     isUpdating.value = true;
     try {
-        await api.put(`/admin/companyProfile/${companyUserId}/status`, {
+        await api.put(`/admin/companyProfile/${companyUserId.value}/status`, {
             status: newStatus,
             admin_remarks: adminRemarks.value
         });
 
         company.value.status = newStatus;
         company.value.admin_remarks = adminRemarks.value;
-
-        // alert(`Status successfully updated to: ${newStatus}`);
     } catch (error) {
         console.error('Failed to update status:', error);
         alert('An error occurred while updating the status.');
@@ -72,10 +97,14 @@ const updateStatus = async (newStatus) => {
     <div class="dashboard-content p-4">
         
         <!-- Loading State -->
-        <div v-if="!company" class="d-flex justify-content-center align-items-center py-5">
+        <div v-if="isLoading" class="d-flex justify-content-center align-items-center py-5">
             <div class="spinner-border text-success" role="status">
                 <span class="visually-hidden">Loading...</span>
             </div>
+        </div>
+
+        <div v-else-if="errorMessage" class="alert alert-danger mx-auto max-w-4xl" role="alert">
+            {{ errorMessage }}
         </div>
 
         <!-- Main Content -->
@@ -88,7 +117,7 @@ const updateStatus = async (newStatus) => {
                     <div class="card-header bg-success-subtle text-success-emphasis fw-bold border-bottom-0 d-flex flex-wrap justify-content-between align-items-center py-3">
                         <span class="fs-5">Company Profile</span>
                         <span :class="['badge fs-6', getStatusBadgeClass(company.status)]">
-                            {{ company.status.toUpperCase() }}
+                            {{ (company.status || 'pending').toUpperCase() }}
                         </span>
                     </div>
 
