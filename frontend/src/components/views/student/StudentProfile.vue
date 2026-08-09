@@ -213,11 +213,19 @@ onMounted(() => {
                         <div v-if="!isEditing">
                             <h5 class="text-primary-emphasis mb-3">Personal Details</h5>
                             <!-- Student Information Grid -->
-                            <div class="row row-cols-1 row-cols-md-2 g-4 mb-3">
+                            <div class="row row-cols-1 row-cols-md-2 g-4 mb-4">
                                 <div v-for="field in studentFields" :key="field.key" class="col">
                                     <div class="text-muted small fw-semibold text-uppercase mb-1">{{ field.label }}</div>
                                     <div class="fw-bold text-dark fs-6">{{ displayValue(student[field.key]) }}</div>
                                 </div>
+                            </div>
+
+                            <hr class="text-muted mb-4">
+
+                            <!-- Resume Summary Section -->
+                            <h5 class="text-primary-emphasis mb-3">Resume Summary</h5>
+                            <div class="bg-light p-3 rounded mb-4">
+                                <p class="text-dark mb-0">{{ displayValue(student.resume_summary) }}</p>
                             </div>
                         </div>
 

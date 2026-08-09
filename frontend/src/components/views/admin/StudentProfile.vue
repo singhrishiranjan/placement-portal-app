@@ -18,7 +18,6 @@ const studentFields = [
     { key: 'cgpa', label: 'CGPA' },
     { key: 'graduation_year', label: 'Graduation Year' },
     { key: 'resume_file_path', label: 'Resume File Path' },
-    // Removed 'status' and 'admin_remarks' from here as they are handled explicitly in the UI
 ];
 
 const displayValue = (value) => {
@@ -102,6 +101,14 @@ const updateStatus = async (newStatus) => {
                                 <div class="text-muted small fw-semibold text-uppercase mb-1">{{ field.label }}</div>
                                 <div class="fw-bold text-dark fs-6">{{ displayValue(student[field.key]) }}</div>
                             </div>
+                        </div>
+
+                        <hr class="text-muted mb-4">
+
+                        <!-- Resume Summary Section -->
+                        <h5 class="text-primary-emphasis mb-3">Resume Summary</h5>
+                        <div class="bg-light p-3 rounded mb-4">
+                            <p class="text-dark mb-0">{{ displayValue(student.resume_summary) }}</p>
                         </div>
 
                         <hr class="text-muted mb-4">

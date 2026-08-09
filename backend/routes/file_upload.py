@@ -1,6 +1,6 @@
 import os
 import uuid
-from flask import Blueprint, request, jsonify, send_from_directory
+from flask import Blueprint, request, jsonify, send_from_directory, current_app
 from flask_jwt_extended import jwt_required, get_jwt_identity
 from models.models import db, StudentProfile
 from services.parser import detect_file_type, extract_text
@@ -53,18 +53,29 @@ def upload_resume():
         os.replace(temp_path, final_path)
 
         student.resume_file_path = filename
-        student.resume_text_content = normalized_text
+        student.resume_summary = None
         
         db.session.commit()
+
+        celery_app = current_app.extensions.get('celery')
+        if celery_app is not None:
+            celery_app.send_task(
+                'services.tasks.generate_resume_summary',
+                args=[student.id, normalized_text, filename],
+            )
 
         if existing_filename and existing_filename != filename:
             existing_path = os.path.join(UPLOAD_FOLDER, existing_filename)
             if os.path.exists(existing_path):
                 os.remove(existing_path)
 
-        return jsonify({"message": "Resume uploaded and processed successfully"}), 200
+        return jsonify({
+            "message": "Resume uploaded successfully. Summary generation is in progress.",
+            "resume_summary": None,
+        }), 200
         
     except Exception as e:
+        db.session.rollback()
         if os.path.exists(temp_path):
             os.remove(temp_path)
         if final_path and os.path.exists(final_path):

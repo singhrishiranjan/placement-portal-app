@@ -3,9 +3,10 @@ import os
 
 from sqlalchemy.orm import selectinload
 
-from models.models import Application, ApplicationHistory, PlacementDrive, StudentProfile, User
+from models.models import Application, ApplicationHistory, PlacementDrive, StudentProfile, User, db
 
 from services.reporting import generate_monthly_report_html, generate_student_application_history_csv, send_email
+from services.summariser import summarize_resume
 
 
 def _parse_iso_datetime(value):
@@ -163,6 +164,32 @@ def export_student_application_history_sync(student_user_id: int, export_token: 
             'filename': safe_name,
             'file_path': file_path,
             'row_count': len(histories),
+        }
+
+
+def generate_resume_summary_sync(student_id: int, resume_text: str, resume_file_path: str | None = None):
+    from app import app
+
+    cleaned_text = (resume_text or '').strip()
+    if not cleaned_text:
+        return {'status': 'skipped', 'message': 'Empty resume text'}
+
+    with app.app_context():
+        student = StudentProfile.query.get(student_id)
+        if not student:
+            return {'status': 'failed', 'message': 'Student profile not found'}
+
+        if resume_file_path and student.resume_file_path != resume_file_path:
+            return {'status': 'skipped', 'message': 'Resume was replaced before summarization completed'}
+
+        resume_summary = summarize_resume(cleaned_text)
+        student.resume_summary = resume_summary
+        db.session.commit()
+
+        return {
+            'status': 'success',
+            'student_id': student_id,
+            'resume_summary': resume_summary,
         }
 
 

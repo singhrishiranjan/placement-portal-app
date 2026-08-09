@@ -69,4 +69,11 @@ def make_celery(app):
         with app.app_context():
             return export_student_application_history_sync(student_user_id, self.request.id)
 
+    @celery.task(name='services.tasks.generate_resume_summary')
+    def generate_resume_summary(student_id: int, resume_text: str, resume_file_path: str | None = None):
+        from services.tasks import generate_resume_summary_sync
+
+        with app.app_context():
+            return generate_resume_summary_sync(student_id, resume_text, resume_file_path)
+
     return celery

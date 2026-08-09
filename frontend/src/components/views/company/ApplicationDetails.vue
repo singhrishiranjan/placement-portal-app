@@ -161,6 +161,14 @@ onMounted(() => {
 
                         <hr class="text-muted opacity-25">
 
+                        <!-- Resume Summary Section -->
+                        <h5 class="text-warning-emphasis mb-3">Resume Summary</h5>
+                        <div class="bg-light p-3 rounded mb-4">
+                            <p class="text-dark mb-0">{{ displayValue(application.student_resume_summary) }}</p>
+                        </div>
+
+                        <hr class="text-muted opacity-25">
+
                         <!-- Application Status Update -->
                         <div class="mt-4">
                             <label for="status" class="form-label text-muted small fw-semibold text-uppercase mb-2">Update Application Status</label>

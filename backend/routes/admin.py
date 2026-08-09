@@ -31,6 +31,7 @@ def get_students():
                 "cgpa": student.cgpa,
                 "graduation_year": student.graduation_year,
                 "resume_file_path": student.resume_file_path,
+                "resume_summary": student.resume_summary,
                 "status": student.status,
                 "admin_remarks": student.admin_remarks
             }), 200
@@ -70,6 +71,7 @@ def get_students():
                 "cgpa": s.cgpa,
                 "graduation_year": s.graduation_year,
                 "resume_file_path": s.resume_file_path,
+                "resume_summary": s.resume_summary,
                 "status": s.status,
                 "admin_remarks": s.admin_remarks
                 }

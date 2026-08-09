@@ -31,6 +31,7 @@ def get_students():
             "cgpa": student.cgpa,
             "graduation_year": student.graduation_year,
             "resume_file_path": student.resume_file_path,
+            "resume_summary": student.resume_summary,
             "status": student.status,
             "email": student.user.email,
             "admin_remarks": student.admin_remarks,
@@ -224,6 +225,7 @@ def get_drive_applications(drive_id):
                 'student_department': application.student.department,
                 'student_cgpa': application.student.cgpa,
                 'student_graduation_year': application.student.graduation_year,
+                'student_resume_summary': application.student.resume_summary,
                 'status': application.status,
                 'selected_at': application.selected_at.isoformat() if application.selected_at else None,
                 'resume_file_path': application.student.resume_file_path
@@ -242,6 +244,7 @@ def get_drive_applications(drive_id):
                 'student_department': application.student.department,
                 'student_cgpa': application.student.cgpa,
                 'student_graduation_year': application.student.graduation_year,
+                'student_resume_summary': application.student.resume_summary,
                 'resume_file_path': application.student.resume_file_path,
                 'status': application.status,
                 'selected_at': application.selected_at.isoformat() if application.selected_at else None,

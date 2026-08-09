@@ -86,7 +86,7 @@ def create_app():
 app = create_app()
 
 celery = make_celery(app)
-app.celery = celery
+setattr(app, "celery", celery)
 app.extensions['celery'] = celery
 
 
