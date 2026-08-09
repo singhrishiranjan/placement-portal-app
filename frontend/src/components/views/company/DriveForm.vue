@@ -1,5 +1,5 @@
 <script setup>
-import { ref } from 'vue';
+import { ref, computed } from 'vue';
 import api from '@/api'; 
 
 const form = ref({
@@ -9,7 +9,42 @@ const form = ref({
     application_deadline: ''
 });
 
+const error = ref('');
+
+// Get today's date in YYYY-MM-DD format
+const getTodayDate = () => {
+    const today = new Date();
+    return today.toISOString().split('T')[0];
+};
+
+// Compute the minimum date (today)
+const minDate = computed(() => getTodayDate());
+
+// Validate that deadline is in the future
+const isDeadlineValid = () => {
+    if (!form.value.application_deadline) {
+        error.value = 'Application deadline is required.';
+        return false;
+    }
+    
+    const deadline = new Date(form.value.application_deadline);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    
+    if (deadline < today) {
+        error.value = 'Application deadline must be today or later.';
+        return false;
+    }
+    
+    error.value = '';
+    return true;
+};
+
 const submitForm = async () => {
+    if (!isDeadlineValid()) {
+        return;
+    }
+
     try {
         const response = await api.post('company/create_drive', form.value);
         window.alert('Placement drive created successfully.');
@@ -19,6 +54,7 @@ const submitForm = async () => {
             eligibility_criteria: '',
             application_deadline: ''
         };
+        error.value = '';
     } catch (error) {
         window.alert('Error creating placement drive.');
     }
@@ -69,7 +105,8 @@ const submitForm = async () => {
                                         type="date" 
                                         id="application_deadline" 
                                         class="form-control" 
-                                        v-model="form.application_deadline" 
+                                        v-model="form.application_deadline"
+                                        :min="minDate"
                                         required 
                                     />
                                 </div>
@@ -101,6 +138,11 @@ const submitForm = async () => {
                             </div>
 
                             <hr class="text-muted mb-4">
+
+                            <!-- Error Message -->
+                            <div v-if="error" class="alert alert-danger mb-3" role="alert">
+                                {{ error }}
+                            </div>
 
                             <!-- Form Actions -->
                             <div class="d-flex justify-content-end">

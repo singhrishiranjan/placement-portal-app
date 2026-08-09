@@ -1,15 +1,18 @@
 <script setup>
 import { ref, onMounted, watch } from 'vue';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import api from '@/api';
 
 const route = useRoute();
+const router = useRouter();
 const companyUserId = ref(route.params.user_id);
 
 const company = ref(null);
+const drives = ref([]);
 const adminRemarks = ref('');
 const isUpdating = ref(false);
 const isLoading = ref(true);
+const isDrivesLoading = ref(false);
 const errorMessage = ref('');
 
 const companyFields = [
@@ -37,6 +40,18 @@ const getStatusBadgeClass = (status) => {
     }
 };
 
+// Helper for drive status badge colors
+const getDriveStatusBadgeClass = (status) => {
+    switch (status) {
+        case 'ongoing': return 'bg-info';
+        case 'pending': return 'bg-warning text-dark';
+        case 'revision_requested': return 'bg-info text-dark';
+        case 'cancelled': return 'bg-danger';
+        case 'completed': return 'bg-secondary';
+        default: return 'bg-secondary';
+    }
+};
+
 const loadCompanyProfile = async () => {
     isLoading.value = true;
     errorMessage.value = '';
@@ -48,6 +63,8 @@ const loadCompanyProfile = async () => {
         if (response?.data && typeof response.data === 'object' && !Array.isArray(response.data)) {
             company.value = response.data;
             adminRemarks.value = company.value.admin_remarks || '';
+            // Load drives after company is loaded
+            await loadCompanyDrives();
         } else {
             throw new Error('Unexpected company profile response format.');
         }
@@ -57,6 +74,24 @@ const loadCompanyProfile = async () => {
     } finally {
         isLoading.value = false;
     }
+};
+
+const loadCompanyDrives = async () => {
+    if (!company.value || !company.value.company_id) return;
+
+    isDrivesLoading.value = true;
+    try {
+        const response = await api.get(`/admin/drives?company_id=${company.value.company_id}`);
+        drives.value = response.data?.results || [];
+    } catch (error) {
+        console.error('Failed to fetch company drives:', error);
+    } finally {
+        isDrivesLoading.value = false;
+    }
+};
+
+const viewDrive = (driveId) => {
+    router.push(`/admin/DriveProfile/${driveId}`);
 };
 
 onMounted(() => {
@@ -188,6 +223,59 @@ const updateStatus = async (newStatus) => {
                 </div>
             </div>
 
+            <!-- Drives Section (Cyan/Info Scheme) -->
+            <div class="col-12">
+                <div class="card shadow bg-white border-0 border-start border-5 border-info">
+                    <div class="card-header bg-info-subtle text-info-emphasis fw-bold border-bottom-0 d-flex flex-wrap justify-content-between align-items-center py-3">
+                        <span class="fs-5">Placement Drives</span>
+                        <span class="badge bg-info text-dark">{{ drives.length }}</span>
+                    </div>
+
+                    <div class="card-body p-4">
+                        <!-- Loading State for Drives -->
+                        <div v-if="isDrivesLoading" class="d-flex justify-content-center align-items-center py-5">
+                            <div class="spinner-border text-info" role="status">
+                                <span class="visually-hidden">Loading drives...</span>
+                            </div>
+                        </div>
+
+                        <div v-else-if="drives.length > 0" class="list-group list-group-flush">
+                            <div 
+                                v-for="drive in drives" 
+                                :key="drive.drive_id"
+                                class="list-group-item d-flex flex-column flex-md-row justify-content-between align-items-md-center py-3 px-0 border-bottom gap-3 cursor-pointer hover-drive"
+                                @click="viewDrive(drive.drive_id)"
+                            >
+                                <div class="flex-grow-1">
+                                    <div class="fw-bold text-dark fs-6 mb-1">
+                                        {{ drive.job_title }}
+                                    </div>
+                                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                                        <span :class="['badge', getDriveStatusBadgeClass(drive.status)]">
+                                            {{ (drive.status || 'pending').toUpperCase() }}
+                                        </span>
+                                        <span class="text-muted small">
+                                            Deadline: {{ new Date(drive.application_deadline).toLocaleDateString() }}
+                                        </span>
+                                    </div>
+                                </div>
+                                <button 
+                                    class="btn btn-info px-4" 
+                                    @click.stop="viewDrive(drive.drive_id)"
+                                >
+                                    View Details
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <!-- Empty State for Drives -->
+                        <div v-else class="text-center text-muted py-5">
+                            <p class="mb-0 fs-5">No placement drives found for this company.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
         </div>
     </div>
 </template>
@@ -203,5 +291,15 @@ const updateStatus = async (newStatus) => {
 textarea.success-focus:focus {
     border-color: #198754;
     box-shadow: 0 0 0 0.25rem rgba(25, 135, 84, 0.25);
+}
+
+/* Hover effect for drive items */
+.hover-drive {
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+}
+
+.hover-drive:hover {
+    background-color: #f8f9fa;
 }
 </style>

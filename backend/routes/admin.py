@@ -2,6 +2,7 @@ from flask import Blueprint, jsonify, request
 from models.models import User, StudentProfile, CompanyProfile, PlacementDrive, Application, db
 from flask_jwt_extended import jwt_required, get_jwt
 from routes.auth import roles_required
+from services.reporting import generate_monthly_report_html
 
 
 # Prefix all routes here with /api/admin
@@ -233,14 +234,17 @@ def get_drives():
             return jsonify({
                 "drive_id": drive.id,
                 "company_id": drive.company_id,
+                "company_name": drive.company.company_name,
                 "job_title": drive.job_title,
                 "job_description": drive.job_description,
                 "eligibility_criteria": drive.eligibility_criteria,
                 "application_deadline": drive.application_deadline.isoformat(),
-                "status": drive.status
+                "status": drive.status,
+                "admin_remarks": drive.admin_remarks
             }), 200
 
         status = request.args.get("status")
+        company_id = request.args.get("company_id", type=int)
         limit = request.args.get("limit", default=5, type=int)
 
         valid_statuses = ['pending', 'revision_requested', 'ongoing', 'completed', 'cancelled']
@@ -253,6 +257,8 @@ def get_drives():
         query = PlacementDrive.query
         if status:
             query = query.filter_by(status=status)
+        if company_id:
+            query = query.filter_by(company_id=company_id)
 
         drives = query.order_by(PlacementDrive.id.desc()).limit(limit).all()
 
@@ -261,6 +267,7 @@ def get_drives():
                 {
                     "drive_id": drive.id,
                     "company_id": drive.company_id,
+                    "company_name": drive.company.company_name,
                     "job_title": drive.job_title,
                     "job_description": drive.job_description,
                     "eligibility_criteria": drive.eligibility_criteria,
@@ -318,6 +325,12 @@ def get_applications():
             return jsonify({
                 "application_id": application.id,
                 "student_id": application.student_id,
+                "student_user_id": application.student.user_id,
+                "student_enrollment_no": application.student.enrollment_no,
+                "student_full_name": application.student.full_name,
+                "student_department": application.student.department,
+                "student_cgpa": application.student.cgpa,
+                "student_graduation_year": application.student.graduation_year,
                 "drive_id": application.drive_id,
                 "status": application.status,
                 "applied_on": application.applied_on.isoformat() if application.applied_on else None,
@@ -325,6 +338,7 @@ def get_applications():
             }), 200
 
         status = request.args.get("status")
+        drive_id = request.args.get("drive_id", type=int)
         limit = request.args.get("limit", default=5, type=int)
 
         valid_statuses = ['applied', 'shortlisted', 'rejected', 'selected', 'waiting']
@@ -337,6 +351,8 @@ def get_applications():
         query = Application.query
         if status:
             query = query.filter_by(status=status)
+        if drive_id:
+            query = query.filter_by(drive_id=drive_id)
 
         applications = query.order_by(Application.id.desc()).limit(limit).all()
 
@@ -345,6 +361,11 @@ def get_applications():
                 {
                     "application_id": app.id,
                     "student_user_id": app.student.user_id,
+                    "student_enrollment_no": app.student.enrollment_no,
+                    "student_full_name": app.student.full_name,
+                    "student_department": app.student.department,
+                    "student_cgpa": app.student.cgpa,
+                    "student_graduation_year": app.student.graduation_year,
                     "drive_id": app.drive_id,
                     "status": app.status,
                     "applied_on": app.applied_on.isoformat() if app.applied_on else None,
@@ -374,22 +395,33 @@ def get_report():
         to_str = request.args.get('to')
         from_str = request.args.get('from')
         send_flag = request.args.get('send', 'false').lower() in ('1', 'true', 'yes')
+        download_flag = request.args.get('download', 'false').lower() in ('1', 'true', 'yes')
 
-        if to_str:
-            to_date = date.fromisoformat(to_str)
-        else:
-            to_date = datetime.now(timezone.utc).date()
+        try:
+            today_utc = datetime.now(timezone.utc).date()
 
-        if from_str:
-            from_date = date.fromisoformat(from_str)
-        else:
-            from_date = to_date.replace(day=1)
+            if to_str:
+                to_date = date.fromisoformat(to_str)
+            else:
+                to_date = today_utc
 
-        # Build start/end datetimes (UTC)
+            if from_str:
+                from_date = date.fromisoformat(from_str)
+            else:
+                from_date = to_date.replace(day=1)
+        except ValueError:
+            return jsonify({"message": "Invalid date format. Use YYYY-MM-DD for from and to."}), 400
+
+        if from_date > to_date:
+            return jsonify({"message": "Invalid date range. from cannot be later than to."}), 400
+
+        if to_date > today_utc:
+            return jsonify({"message": "Invalid date range. to cannot be later than today."}), 400
+
         start_dt = datetime.combine(from_date, datetime.min.time()).replace(tzinfo=timezone.utc)
         end_dt = datetime.combine(to_date, datetime.max.time()).replace(tzinfo=timezone.utc)
 
-        csv_bytes, filename = tasks.generate_monthly_csv(start_dt, end_dt)
+        html_bytes, filename = generate_monthly_report_html(start_dt, end_dt)
         email_status = None
 
         if send_flag:
@@ -398,12 +430,14 @@ def get_report():
                     start_dt.date().isoformat(),
                     end_dt.date().isoformat(),
                 )
-            except Exception:
+            except Exception as email_error:
                 email_status = 'failed'
+                return jsonify({"message": "An error occurred while emailing the report", "error": str(email_error)}), 500
 
-        response = make_response(csv_bytes)
-        response.headers['Content-Type'] = 'text/csv'
-        response.headers['Content-Disposition'] = f'attachment; filename={filename}'
+        response = make_response(html_bytes)
+        response.headers['Content-Type'] = 'text/html; charset=utf-8'
+        disposition = 'attachment' if download_flag else 'inline'
+        response.headers['Content-Disposition'] = f'{disposition}; filename={filename}'
         if send_flag:
             response.headers['X-Email-Status'] = email_status or 'sent'
         return response

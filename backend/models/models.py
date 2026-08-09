@@ -60,6 +60,7 @@ class PlacementDrive(db.Model):
     eligibility_criteria = db.Column(db.String(255)) 
     application_deadline = db.Column(db.DateTime, nullable=False)
     status = db.Column(db.String(20), default='pending') #pending, revision_requested, ongoing, completed, cancelled
+    admin_remarks = db.Column(db.Text, nullable=True)
 
     applications = db.relationship('Application', backref='drive', cascade="all, delete-orphan")
 

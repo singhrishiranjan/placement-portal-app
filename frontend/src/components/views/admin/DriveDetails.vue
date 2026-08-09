@@ -1,23 +1,24 @@
 <script setup>
 import { ref, onMounted } from 'vue';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import api from '@/api';
 
 const route = useRoute();
+const router = useRouter();
 const driveId = route.params.drive_id;
 const drive = ref(null);
+const applications = ref([]);
 
 const adminRemarks = ref('');
 const isUpdating = ref(false);
+const isLoadingApplications = ref(false);
+const errorMessage = ref('');
 
 const driveFields = [
-    { key: 'drive_id', label: 'Drive ID' },
-    { key: 'company_id', label: 'Company ID' },
     { key: 'job_title', label: 'Job Title' },
     { key: 'application_deadline', label: 'Application Deadline' },
     { key: 'job_description', label: 'Job Description' },
     { key: 'eligibility_criteria', label: 'Eligibility Criteria' }
-    // Removed 'status' and 'admin_remarks' as they are handled in the custom UI below
 ];
 
 const displayValue = (value) => {
@@ -30,7 +31,7 @@ const displayValue = (value) => {
 // Helper for status badge colors
 const getStatusBadgeClass = (status) => {
     switch (status) {
-        case 'ongoing': return 'bg-success';
+        case 'ongoing': return 'bg-info';
         case 'pending': return 'bg-warning text-dark';
         case 'revision_requested': return 'bg-info text-dark';
         case 'cancelled': return 'bg-danger';
@@ -39,15 +40,59 @@ const getStatusBadgeClass = (status) => {
     }
 };
 
-onMounted(async () => {
+// Helper for application status badge colors (yellow/warning)
+const getApplicationStatusBadgeClass = (status) => {
+    switch (status?.toLowerCase()) {
+        case 'selected': 
+        case 'hired':
+        case 'approved': 
+            return 'bg-success';
+        case 'pending': 
+        case 'in_progress':
+        case 'applied':
+            return 'bg-warning text-dark';
+        case 'shortlisted':
+            return 'bg-info text-dark';
+        case 'rejected': 
+            return 'bg-danger';
+        case 'waiting':
+            return 'bg-secondary';
+        default: 
+            return 'bg-secondary';
+    }
+};
+
+const loadDrive = async () => {
     try {
         const response = await api.get(`/admin/drives?drive_id=${driveId}`);
         drive.value = response.data;
         adminRemarks.value = drive.value.admin_remarks || '';
+        // Load applications after drive is loaded
+        await loadApplications();
     } catch (error) {
         console.error('Failed to fetch drive details:', error);
+        errorMessage.value = error?.response?.data?.message || 'Failed to load drive details.';
     }
-});
+};
+
+const loadApplications = async () => {
+    if (!driveId) return;
+
+    isLoadingApplications.value = true;
+    try {
+        const response = await api.get(`/admin/applications?drive_id=${driveId}`);
+        applications.value = response.data?.results || [];
+    } catch (error) {
+        console.error('Failed to fetch applications:', error);
+        applications.value = [];
+    } finally {
+        isLoadingApplications.value = false;
+    }
+};
+
+const viewApplication = (applicationId) => {
+    router.push(`/admin/ApplicationProfile/${applicationId}`);
+};
 
 const updateStatus = async (newStatus) => {
     isUpdating.value = true;
@@ -59,8 +104,6 @@ const updateStatus = async (newStatus) => {
 
         drive.value.status = newStatus;
         drive.value.admin_remarks = adminRemarks.value;
-
-        // alert(`Drive status successfully updated to: ${newStatus}`);
     } catch (error) {
         console.error('Failed to update drive status:', error);
         alert('An error occurred while updating drive status.');
@@ -68,16 +111,25 @@ const updateStatus = async (newStatus) => {
         isUpdating.value = false;
     }
 };
+
+onMounted(() => {
+    loadDrive();
+});
 </script>
 
 <template>
     <div class="dashboard-content p-4">
         
         <!-- Loading State -->
-        <div v-if="!drive" class="d-flex justify-content-center align-items-center py-5">
+        <div v-if="!drive && !errorMessage" class="d-flex justify-content-center align-items-center py-5">
             <div class="spinner-border text-info" role="status">
                 <span class="visually-hidden">Loading...</span>
             </div>
+        </div>
+
+        <!-- Error State -->
+        <div v-else-if="errorMessage" class="alert alert-danger mx-auto max-w-4xl" role="alert">
+            {{ errorMessage }}
         </div>
 
         <!-- Main Content -->
@@ -137,7 +189,6 @@ const updateStatus = async (newStatus) => {
 
                         <!-- Action Buttons -->
                         <div class="d-flex flex-column flex-md-row gap-3">
-                            <!-- Note: Approval uses semantic green (success), cancellation uses semantic red (danger) -->
                             <button
                                 class="btn btn-success px-4"
                                 :disabled="isUpdating || drive.status === 'ongoing'"
@@ -164,6 +215,62 @@ const updateStatus = async (newStatus) => {
                             </button>
                         </div>
 
+                    </div>
+                </div>
+            </div>
+
+            <!-- Applications Card (Yellow/Warning Scheme) -->
+            <div class="col-12">
+                <div class="card shadow bg-white border-0 border-start border-5 border-warning">
+                    <div class="card-header bg-warning-subtle text-warning-emphasis fw-bold border-bottom-0 d-flex flex-wrap justify-content-between align-items-center py-3">
+                        <span class="fs-5">Applications</span>
+                        <span class="badge bg-warning text-dark">{{ applications.length }}</span>
+                    </div>
+
+                    <div class="card-body p-4">
+                        <!-- Loading State for Applications -->
+                        <div v-if="isLoadingApplications" class="d-flex justify-content-center align-items-center py-5">
+                            <div class="spinner-border text-warning" role="status">
+                                <span class="visually-hidden">Loading applications...</span>
+                            </div>
+                        </div>
+
+                        <div v-else-if="applications.length > 0" class="list-group list-group-flush">
+                            <div 
+                                v-for="application in applications" 
+                                :key="application.application_id"
+                                class="list-group-item d-flex flex-column flex-md-row justify-content-between align-items-md-center py-3 px-0 border-bottom gap-3"
+                            >
+                                <div class="flex-grow-1">
+                                    <div class="fw-bold text-dark fs-6 mb-1">
+                                        {{ application.student_full_name }} 
+                                        <span class="text-muted fw-normal ms-1">({{ application.student_enrollment_no }})</span>
+                                    </div>
+                                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                                        <span :class="['badge', getApplicationStatusBadgeClass(application.status)]">
+                                            {{ (application.status || 'applied').toUpperCase() }}
+                                        </span>
+                                        <span class="text-muted small">
+                                            Applied: {{ new Date(application.applied_on).toLocaleDateString() }}
+                                        </span>
+                                        <span v-if="application.selected_at" class="text-success small fw-semibold">
+                                            Selected: {{ new Date(application.selected_at).toLocaleDateString() }}
+                                        </span>
+                                    </div>
+                                </div>
+                                <button 
+                                    class="btn btn-warning px-4" 
+                                    @click="viewApplication(application.application_id)"
+                                >
+                                    Review Application
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <!-- Empty State for Applications -->
+                        <div v-else class="text-center text-muted py-5">
+                            <p class="mb-0 fs-5">No applications received yet.</p>
+                        </div>
                     </div>
                 </div>
             </div>

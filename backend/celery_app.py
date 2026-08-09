@@ -32,6 +32,11 @@ def make_celery(app):
                     'schedule': crontab(minute=0, hour=0),
                     'args': (),
                 },
+                'update-drive-status-if-deadline-crossed': {
+                    'task': 'services.tasks.update_drive_status_if_deadline_crossed',
+                    'schedule': crontab(minute=0, hour=0),
+                    'args': (),
+                },
             },
         }
     )
@@ -49,6 +54,13 @@ def make_celery(app):
 
         with app.app_context():
             return send_deadline_reminders_sync(reference_time)
+
+    @celery.task(name='services.tasks.update_drive_status_if_deadline_crossed')
+    def update_drive_status_if_deadline_crossed():
+        from services.tasks import update_drive_status_if_deadline_crossed_sync
+
+        with app.app_context():
+            return update_drive_status_if_deadline_crossed_sync()
 
     @celery.task(name='services.tasks.export_student_application_history', bind=True)
     def export_student_application_history(self, student_user_id: int):

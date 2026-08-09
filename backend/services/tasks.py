@@ -5,7 +5,7 @@ from sqlalchemy.orm import selectinload
 
 from models.models import Application, ApplicationHistory, PlacementDrive, StudentProfile, User
 
-from services.reporting import generate_monthly_csv, generate_student_application_history_csv, send_email
+from services.reporting import generate_monthly_report_html, generate_student_application_history_csv, send_email
 
 
 def _parse_iso_datetime(value):
@@ -116,14 +116,14 @@ def send_monthly_report_sync(start_iso: str | None = None, end_iso: str | None =
     start_dt = _parse_iso_datetime(start_iso)
     end_dt = _parse_iso_datetime(end_iso)
 
-    csv_bytes, fname = generate_monthly_csv(start_dt, end_dt)
+    html_bytes, fname = generate_monthly_report_html(start_dt, end_dt)
     admin = User.query.filter_by(role='admin').first()
     if not admin or not admin.email:
         return 'no-admin-email'
 
-    subject = f'Placement Portal Report - {datetime.now().date()}'
-    body = 'Attached is the requested report.'
-    if send_email(admin.email, subject, body, attachment_bytes=csv_bytes, filename=fname):
+    subject = f'Placement Portal Monthly Report - {datetime.now().date()}'
+    body = 'The monthly placement activity report is attached below.'
+    if send_email(admin.email, subject, body, attachment_bytes=html_bytes, filename=fname, html_body=html_bytes.decode('utf-8')):
         return 'sent'
     return 'smtp-unavailable'
 
@@ -163,4 +163,38 @@ def export_student_application_history_sync(student_user_id: int, export_token: 
             'filename': safe_name,
             'file_path': file_path,
             'row_count': len(histories),
+        }
+
+
+def update_drive_status_if_deadline_crossed_sync():
+    """
+    Updates status of all drives to 'completed' if their deadline has passed.
+    Runs daily at midnight to automatically close drives whose application deadline is over.
+    """
+    from app import app
+
+    with app.app_context():
+        current_time = datetime.now()
+        
+        # Find all drives that are not completed/cancelled and have passed deadline
+        expired_drives = PlacementDrive.query.filter(
+            PlacementDrive.status.notin_(['completed', 'cancelled']),
+            PlacementDrive.application_deadline < current_time
+        ).all()
+        
+        # Update status to 'completed' for all expired drives
+        updated_count = 0
+        for drive in expired_drives:
+            drive.status = 'completed'
+            updated_count += 1
+        
+        # Commit all changes to database
+        if updated_count > 0:
+            from models.models import db
+            db.session.commit()
+        
+        return {
+            'status': 'success',
+            'updated_drives_count': updated_count,
+            'execution_time': current_time.isoformat(),
         }
