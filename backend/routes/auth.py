@@ -4,28 +4,11 @@ from flask import Blueprint, jsonify, request
 from werkzeug.security import generate_password_hash, check_password_hash
 from flask_jwt_extended import create_access_token, set_access_cookies, unset_jwt_cookies, jwt_required, get_jwt_identity, get_jwt
 from models.models import db, User, StudentProfile, CompanyProfile
+from cache import clear_admin_list_caches
 
 auth_bp = Blueprint('auth', __name__, url_prefix='/api/auth')
 
 
-def _normalize_reminder_time(value):
-    if not value:
-        return None
-
-    if not isinstance(value, str):
-        value = str(value)
-
-    value = value.strip()
-    if not re.fullmatch(r"\d{1,2}:\d{2}", value):
-        return None
-
-    hour_str, minute_str = value.split(':')
-    hour = int(hour_str)
-    minute = int(minute_str)
-    if hour < 0 or hour > 23 or minute < 0 or minute > 59:
-        return None
-
-    return f"{hour:02d}:{minute:02d}"
 
 
 def roles_required(*roles):
@@ -113,6 +96,7 @@ def register_student():
         db.session.add(student_profile)
         
         db.session.commit()
+        clear_admin_list_caches()
         return jsonify({"message": "Student registered successfully!"}), 201
     
     except Exception as e:
@@ -146,6 +130,7 @@ def register_company():
         db.session.add(company_profile)
         
         db.session.commit()
+        clear_admin_list_caches()
         return jsonify({"message": "Company registered successfully! Please wait for admin approval."}), 201
 
     except Exception as e:

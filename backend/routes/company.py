@@ -152,7 +152,6 @@ def get_ongoing_drives():
             return jsonify({'error': 'Company profile not found'}), 404
         
         status = request.args.get('status', 'ongoing')
-        count = request.args.get('count', type=int)
         drive_id = request.args.get('drive_id', type=int)
 
         if drive_id:
@@ -172,10 +171,6 @@ def get_ongoing_drives():
             return jsonify(drive_data), 200
 
         query = PlacementDrive.query.filter_by(company_id=company.id, status=status)
-        
-        if count is not None:
-            query = query.limit(count)
-        
         drives = query.all()
         
         drives_data = [{

@@ -8,7 +8,7 @@ from werkzeug.security import generate_password_hash
 from flask import Blueprint
 from flask_jwt_extended import JWTManager
 from celery_app import make_celery
-
+from cache import cache
 
 from routes.common import api_bp
 from routes.auth import auth_bp
@@ -47,6 +47,10 @@ def create_app():
     app.config['MAX_CONTENT_LENGTH'] = 2 * 1024 * 1024
     jwt = JWTManager(app)
 
+    app.config["CACHE_TYPE"] = "RedisCache"
+    app.config["CACHE_REDIS_URL"] = "redis://localhost:6379/0"
+    cache.init_app(app)
+
 
     with app.app_context():
         db.create_all()
@@ -57,11 +61,11 @@ def create_app():
             hashed_password = generate_password_hash('admin123')
             
             admin_user = User(
-                username='admin', # type: ignore
-                email='admin@placement.local', # type: ignore
-                password_hash=hashed_password, # type: ignore
-                role='admin', # type: ignore
-                is_active=True # type: ignore
+                username='admin',
+                email='admin@placement.local',
+                password_hash=hashed_password,
+                role='admin',
+                is_active=True
             ) 
             
             db.session.add(admin_user)
@@ -84,7 +88,6 @@ def create_app():
 
 
 app = create_app()
-
 celery = make_celery(app)
 setattr(app, "celery", celery)
 app.extensions['celery'] = celery

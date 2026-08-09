@@ -26,7 +26,7 @@ const formatDate = (value) => {
 
 const fetchOrganisations = async () => {
     try {
-        const response = await api.get('/student/organisations?count=5');
+        const response = await api.get('/student/organisations');
         organisations.value = response.data;
     } catch (error) {
         console.error('Error fetching organisations:', error);

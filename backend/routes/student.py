@@ -40,10 +40,12 @@ def get_drives():
             )
             query = query.filter(PlacementDrive.company_id.in_(matching_company_ids))
 
-        count = request.args.get('count', default=5, type=int)
+        count = request.args.get('count', type=int)
 
         query = query.order_by(PlacementDrive.id.desc())
         if count is not None:
+            if count <= 0:
+                return jsonify({'message': 'Invalid count provided.'}), 400
             query = query.limit(count)
 
         drives = query.all()
@@ -72,17 +74,18 @@ def get_organisations():
         if not student:
             return jsonify({'message': 'Student profile not found'}), 404
 
-        count = request.args.get('count', default=5, type=int)
+        count = request.args.get('count', type=int)
         company_name = request.args.get('company_name')
 
         query = CompanyProfile.query.filter_by(status='approved')
         if company_name:
             query = query.filter(CompanyProfile.company_name.ilike(f"%{company_name}%"))
 
+        query = query.order_by(CompanyProfile.id.desc())
         if count is not None:
-            query = query.order_by(CompanyProfile.id.desc()).limit(count)
-        else:
-            query = query.order_by(CompanyProfile.id.desc())
+            if count <= 0:
+                return jsonify({'message': 'Invalid count provided.'}), 400
+            query = query.limit(count)
 
         organisations = query.all()
 
