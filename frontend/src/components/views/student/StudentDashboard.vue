@@ -10,6 +10,7 @@ const authStore = useAuthStore();
 const organisations = ref([]);
 const appliedDrives = ref([]);
 const recentDrives = ref([]);
+const studentProfile = ref(null);
 
 const totalApplied = computed(() => appliedDrives.value.length);
 const shortlistedCount = computed(() => {
@@ -22,6 +23,20 @@ const shortlistedCount = computed(() => {
 const formatDate = (value) => {
     if (!value) return 'N/A';
     return new Date(value).toLocaleString();
+};
+
+const isStudentVerified = computed(() => {
+    const status = (studentProfile.value?.status || '').toString().toLowerCase();
+    return status === 'verified' || status === 'approved';
+});
+
+const fetchStudentProfile = async () => {
+    try {
+        const response = await api.get('/student/details');
+        studentProfile.value = response.data;
+    } catch (error) {
+        console.error('Error fetching student profile:', error);
+    }
 };
 
 const fetchOrganisations = async () => {
@@ -60,6 +75,7 @@ const viewDrive = (driveId) => {
 };
 
 onMounted(() => {
+    fetchStudentProfile();
     Promise.all([fetchOrganisations(), fetchAppliedDrives(), fetchRecentDrives()]);
 });
 
@@ -67,8 +83,13 @@ onMounted(() => {
 
 <template>
     <div class="dashboard-content p-4">
+        <div v-if="studentProfile === null" class="d-flex justify-content-center align-items-center py-5">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+        </div>
 
-        <div class="row g-4">
+        <div v-else-if="isStudentVerified" class="row g-4">
             
             <!-- ===================== APPLIED DRIVES (PRIMARY/BLUE THEME) ===================== -->
             <div class="col-12">
@@ -182,9 +203,22 @@ onMounted(() => {
                     <div class="card-body text-muted small text-center" v-else>
                         No organisations available right now.
                     </div>
+                    
+
                 </div>
             </div>
 
+        </div>
+
+        <div class="row mt-4" v-else>
+            <div class="col-12">
+                <div class="alert alert-warning shadow-sm border-start border-5 border-warning d-flex align-items-center" role="alert">
+                    <div>
+                        <h5 class="alert-heading fw-bold mb-1">Account Pending Verification</h5>
+                        <p class="mb-0 text-dark small">Your student profile is currently being reviewed by the administration. You will be able to access dashboard features once verified.</p>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
 </template>

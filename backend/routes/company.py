@@ -1,4 +1,5 @@
 from flask import Blueprint, jsonify, request
+from cache import clear_admin_list_caches
 from models.models import db, CompanyProfile, PlacementDrive, Application, User, ApplicationHistory, StudentProfile
 from routes.auth import roles_required
 from flask_jwt_extended import jwt_required, get_jwt_identity
@@ -96,6 +97,7 @@ def update_company_details():
 
         company.status = 'pending'
         db.session.commit()
+        clear_admin_list_caches()
 
         return jsonify({'message': 'Profile update submitted for review'}), 200
     except Exception as e:

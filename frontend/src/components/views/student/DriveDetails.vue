@@ -44,7 +44,9 @@ const applyToDrive = async () => {
         drive.value.has_applied = true;
         alert(response.data.message || 'Application submitted successfully!');
     } catch (error) {
-        alert(error.response?.data?.error || 'An error occurred while applying for the drive.');
+        const data = error?.response?.data;
+        const message = data?.message || data?.error || 'An error occurred while applying for the drive.';
+        alert(message);
     } finally {
         isSubmitting.value = false;
     }

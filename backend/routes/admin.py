@@ -13,6 +13,7 @@ from cache import cache, clear_admin_list_caches
 # Prefix all routes here with /api/admin
 admin_bp = Blueprint('admin', __name__, url_prefix='/api/admin')
 
+
 @admin_bp.route('/students', methods=['GET'])
 @roles_required('admin')
 def get_students():
@@ -105,7 +106,6 @@ def get_students_cached(student_id, full_name, status, department, limit):
     
 
 
-
 @admin_bp.route('/companies', methods=['GET'])
 @roles_required('admin')
 def get_companies():
@@ -183,7 +183,6 @@ def get_companies_cached(company_id, company_name, status, limit):
             for company in companies
         ]
     }
-
 
 @admin_bp.route('/studentProfile/<int:user_id>/status', methods=['PUT'])
 @roles_required('admin')

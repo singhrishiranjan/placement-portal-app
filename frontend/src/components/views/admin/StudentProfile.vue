@@ -14,6 +14,7 @@ const studentFields = [
     { key: 'enrollment_no', label: 'Enrollment Number' },
     { key: 'username', label: 'Username' },
     { key: 'full_name', label: 'Full Name' },
+    { key: 'email', label: 'Email' },
     { key: 'department', label: 'Department' },
     { key: 'cgpa', label: 'CGPA' },
     { key: 'graduation_year', label: 'Graduation Year' },
@@ -26,6 +27,24 @@ const displayValue = (value) => {
     }
     return value;
 };
+
+const getResumeDownloadUrl = () => {
+    if (!student.value?.student_id || !student.value?.resume_file_path) {
+        return '';
+    }
+
+    return `${api.defaults.baseURL}/files/resume/download/${student.value.student_id}`;
+};
+
+const getResumeFileName = () => {
+    if (!student.value?.resume_file_path) {
+        return 'Resume';
+    }
+
+    return student.value.resume_file_path.split('/').pop();
+};
+
+const hasResume = () => Boolean(student.value?.resume_file_path);
 
 // Helper for status badge colors
 const getStatusBadgeClass = (status) => {
@@ -100,6 +119,35 @@ const updateStatus = async (newStatus) => {
                             <div v-for="field in studentFields" :key="field.key" class="col">
                                 <div class="text-muted small fw-semibold text-uppercase mb-1">{{ field.label }}</div>
                                 <div class="fw-bold text-dark fs-6">{{ displayValue(student[field.key]) }}</div>
+                            </div>
+                        </div>
+
+                        <hr class="text-muted mb-4">
+
+                        <!-- Resume Section -->
+                        <h5 class="text-primary-emphasis mb-3">Resume</h5>
+                        <div class="card bg-light border-0 mb-4">
+                            <div class="card-body p-3 d-flex align-items-center gap-3">
+                                <div v-if="hasResume()" class="d-flex flex-column">
+                                    <a
+                                        :href="getResumeDownloadUrl()"
+                                        target="_blank"
+                                        rel="noopener"
+                                        class="d-flex align-items-center gap-3 text-decoration-none"
+                                        :title="`Open or download ${getResumeFileName()}`"
+                                    >
+                                        <div class="bg-primary bg-opacity-10 text-primary rounded-circle d-flex align-items-center justify-content-center flex-shrink-0" style="width: 48px; height: 48px;">
+                                            <span class="fs-4" aria-hidden="true">📄</span>
+                                        </div>
+                                        <div class="d-flex flex-column">
+                                            <span class="fw-bold text-dark">{{ getResumeFileName() }}</span>
+                                            <span class="text-muted small">Click to open or download</span>
+                                        </div>
+                                    </a>
+                                </div>
+                                <div v-else class="text-muted">
+                                    No resume uploaded yet.
+                                </div>
                             </div>
                         </div>
 

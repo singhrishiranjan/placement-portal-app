@@ -223,7 +223,7 @@ def generate_student_application_history_csv(student, histories):
             history.changed_at.isoformat() if history.changed_at else '',
         ])
 
-    filename = f'application_history_{student.enrollment_no}_{datetime.now(timezone.utc).date().isoformat()}.csv'
+    filename = f'{student.user_id}_application_history.csv'
     return output.getvalue().encode('utf-8'), filename
 
 

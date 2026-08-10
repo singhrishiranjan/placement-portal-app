@@ -63,11 +63,11 @@ def make_celery(app):
             return update_drive_status_if_deadline_crossed_sync()
 
     @celery.task(name='services.tasks.export_student_application_history', bind=True)
-    def export_student_application_history(self, student_user_id: int):
+    def export_student_application_history(self, student_identifier):
         from services.tasks import export_student_application_history_sync
 
         with app.app_context():
-            return export_student_application_history_sync(student_user_id, self.request.id)
+            return export_student_application_history_sync(student_identifier, self.request.id)
 
     @celery.task(name='services.tasks.generate_resume_summary')
     def generate_resume_summary(student_id: int, resume_text: str, resume_file_path: str | None = None):

@@ -9,8 +9,7 @@ const companyId = route.params.company_id;
 
 const organisation = ref(null);
 const organisationFields = [
-    { key: 'company_id', label: 'Company ID' },
-    { key: 'user_id', label: 'User ID' },
+    { key: 'company_name', label: 'Company Name' },
     { key: 'email', label: 'Email' },
     { key: 'website', label: 'Website' },
     { key: 'hr_contact', label: 'HR Contact' },

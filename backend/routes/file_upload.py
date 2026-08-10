@@ -2,6 +2,7 @@ import os
 import uuid
 from flask import Blueprint, request, jsonify, send_from_directory, current_app
 from flask_jwt_extended import jwt_required, get_jwt_identity
+from cache import clear_admin_list_caches
 from models.models import db, StudentProfile
 from services.parser import detect_file_type, extract_text
 from routes.auth import roles_required
@@ -56,6 +57,7 @@ def upload_resume():
         student.resume_summary = None
         
         db.session.commit()
+        clear_admin_list_caches()
 
         celery_app = current_app.extensions.get('celery')
         if celery_app is not None:

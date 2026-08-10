@@ -129,11 +129,11 @@ def send_monthly_report_sync(start_iso: str | None = None, end_iso: str | None =
     return 'smtp-unavailable'
 
 
-def export_student_application_history_sync(student_user_id: int, export_token: str | None = None):
+def export_student_application_history_sync(student_identifier, export_token: str | None = None):
     from app import app
 
     with app.app_context():
-        student = StudentProfile.query.filter_by(user_id=student_user_id).first()
+        student = StudentProfile.query.filter_by(user_id=student_identifier).first()
         if not student:
             return {'status': 'failed', 'message': 'Student profile not found'}
 
@@ -151,7 +151,7 @@ def export_student_application_history_sync(student_user_id: int, export_token: 
         os.makedirs(export_dir, exist_ok=True)
 
         if export_token:
-            safe_name = f'application_history_{student.id}_{export_token}.csv'
+            safe_name = f'{student.user_id}_application_history.csv'
         else:
             safe_name = filename
 
@@ -194,10 +194,6 @@ def generate_resume_summary_sync(student_id: int, resume_text: str, resume_file_
 
 
 def update_drive_status_if_deadline_crossed_sync():
-    """
-    Updates status of all drives to 'completed' if their deadline has passed.
-    Runs daily at midnight to automatically close drives whose application deadline is over.
-    """
     from app import app
 
     with app.app_context():

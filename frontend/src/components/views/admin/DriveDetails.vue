@@ -15,6 +15,7 @@ const isLoadingApplications = ref(false);
 const errorMessage = ref('');
 
 const driveFields = [
+    { key: 'company_name', label: 'Company Name' },
     { key: 'job_title', label: 'Job Title' },
     { key: 'application_deadline', label: 'Application Deadline' },
     { key: 'job_description', label: 'Job Description' },

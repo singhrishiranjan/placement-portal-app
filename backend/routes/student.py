@@ -1,6 +1,7 @@
 from celery.result import AsyncResult
 from flask import Blueprint, jsonify, request, send_from_directory, current_app
 from routes.auth import roles_required
+from cache import clear_admin_list_caches
 from models.models import db, PlacementDrive, Application, ApplicationHistory, StudentProfile, CompanyProfile, User
 from flask_jwt_extended import jwt_required, get_jwt_identity
 
@@ -282,6 +283,7 @@ def update_student_details():
 
         student.status = 'pending'
         db.session.commit()
+        clear_admin_list_caches()
 
         return jsonify({'message': 'Profile update submitted for review'}), 200
     except Exception as e:
@@ -379,6 +381,8 @@ def export_application_history():
 @roles_required('student')
 def get_application_history_export_status(task_id):
     try:
+        student_user_id = get_jwt_identity()
+        export_filename = f'{student_user_id}_application_history.csv'
         celery_app = _get_celery_app()
         if celery_app is None:
             return jsonify({'message': 'Celery is not configured'}), 500
@@ -388,12 +392,22 @@ def get_application_history_export_status(task_id):
 
         if async_result.state == 'SUCCESS':
             result = async_result.result or {}
-            payload.update({
-                'ready': True,
-                'filename': result.get('filename'),
-                'row_count': result.get('row_count', 0),
-                'download_url': f'/student/application-history/export/{task_id}/download',
-            })
+            result_status = (result.get('status') if isinstance(result, dict) else None) or 'ready'
+            filename = result.get('filename') if isinstance(result, dict) else None
+
+            if result_status == 'ready' and filename:
+                payload.update({
+                    'ready': True,
+                    'filename': export_filename,
+                    'row_count': result.get('row_count', 0),
+                    'download_url': f'/student/application-history/export/{task_id}/download',
+                })
+            else:
+                payload.update({
+                    'state': 'FAILURE',
+                    'ready': False,
+                    'error': (result.get('message') if isinstance(result, dict) else None) or 'Failed to generate export file.',
+                })
         elif async_result.state == 'FAILURE':
             payload.update({
                 'ready': False,
@@ -411,6 +425,8 @@ def get_application_history_export_status(task_id):
 @roles_required('student')
 def download_application_history_export(task_id):
     try:
+        student_user_id = get_jwt_identity()
+        download_name = f'{student_user_id}_application_history.csv'
         celery_app = _get_celery_app()
         if celery_app is None:
             return jsonify({'message': 'Celery is not configured'}), 500
@@ -420,11 +436,20 @@ def download_application_history_export(task_id):
             return jsonify({'message': 'Export is not ready yet'}), 409
 
         result = async_result.result or {}
-        filename = result.get('filename')
+        result_status = (result.get('status') if isinstance(result, dict) else None) or 'ready'
+        if result_status != 'ready':
+            return jsonify({'message': (result.get('message') if isinstance(result, dict) else None) or 'Failed to generate export file'}), 422
+
+        filename = result.get('filename') if isinstance(result, dict) else None
         if not filename:
             return jsonify({'message': 'Export file not found'}), 404
 
         export_dir = _student_export_directory()
-        return send_from_directory(export_dir, filename, as_attachment=True, download_name=filename)
+        import os
+        expected_path = os.path.join(export_dir, filename)
+        if not os.path.exists(expected_path):
+            return jsonify({'message': 'Export file not found on server'}), 404
+
+        return send_from_directory(export_dir, filename, as_attachment=True, download_name=download_name)
     except Exception as e:
         return jsonify({'message': f'Failed to download export: {str(e)}'}), 500
